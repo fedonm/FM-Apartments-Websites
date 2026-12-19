@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "EB Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --color-limestone: #F7F6F2;
+  --color-alabaster: #FFFFFF;
+  --color-sand: #EAE5DC;
+  --color-sand-border: #DDD7CB;
+  --color-sand-accent: #C5B396;
+  --color-aegean: #142536;
+  --color-aegean-muted: #263B50;
+  --color-slate-ink: #4A5866;
+  --color-slate-soft: #6C7884;
+  --color-olive: #54664E;
+  --color-olive-soft: #7F9977;
+
+  --color-night-canvas: #0C1722;
+  --color-night-surface: #122130;
+  --color-night-subtle: #182B3D;
+  --color-night-border: #243647;
+  --color-night-text: #F2EFE9;
+  --color-night-muted: #B6C0CA;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: var(--color-limestone);
+    color: var(--color-aegean);
+  }
+
+  html.dark {
+    background-color: var(--color-night-canvas);
+    color: var(--color-night-text);
+    color-scheme: dark;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  button, a, select, input, textarea {
+    outline-color: var(--color-olive);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
