@@ -1,11 +1,12 @@
+import { RESIDENCE_CATALOG } from '../shared/catalog';
 import type { FaqItem, PropertyItem } from '../types';
 
 export const PROPERTIES: PropertyItem[] = [
   {
-    id: 'mytilinaios',
-    slug: 'mytilinaios',
-    spitogatosId: '17880508',
-    spitogatosUrl: 'https://www.spitogatos.gr/aggelia/2117880508',
+    id: RESIDENCE_CATALOG.mytilinaios.id,
+    slug: RESIDENCE_CATALOG.mytilinaios.slug,
+    spitogatosId: RESIDENCE_CATALOG.mytilinaios.spitogatosId,
+    spitogatosUrl: RESIDENCE_CATALOG.mytilinaios.spitogatosUrl,
     type: 'apartment',
     navLabel: {
       en: "Seagull's Retreat 1",
@@ -93,7 +94,7 @@ export const PROPERTIES: PropertyItem[] = [
       },
       bedrooms: 2,
       bathrooms: 1,
-      maxGuests: 5,
+      maxGuests: RESIDENCE_CATALOG.mytilinaios.maxGuests,
       renovations: [
         {
           en: 'Bedrooms renovated (2024)',
@@ -314,10 +315,10 @@ export const PROPERTIES: PropertyItem[] = [
     },
   },
   {
-    id: 'eleni',
-    slug: 'eleni',
-    spitogatosId: '15931138',
-    spitogatosUrl: 'https://www.spitogatos.gr/aggelia/2115931138',
+    id: RESIDENCE_CATALOG.eleni.id,
+    slug: RESIDENCE_CATALOG.eleni.slug,
+    spitogatosId: RESIDENCE_CATALOG.eleni.spitogatosId,
+    spitogatosUrl: RESIDENCE_CATALOG.eleni.spitogatosUrl,
     type: 'apartment',
     navLabel: {
       en: "Seagull's Retreat 2",
@@ -405,7 +406,7 @@ export const PROPERTIES: PropertyItem[] = [
       },
       bedrooms: 1,
       bathrooms: 1,
-      maxGuests: 4,
+      maxGuests: RESIDENCE_CATALOG.eleni.maxGuests,
       renovations: [
         {
           en: 'Bedroom renovated (2024)',
@@ -626,10 +627,10 @@ export const PROPERTIES: PropertyItem[] = [
     },
   },
   {
-    id: 'kalokairaki',
-    slug: 'kalokairaki',
-    spitogatosId: '15820336',
-    spitogatosUrl: 'https://www.spitogatos.gr/aggelia/2115820336',
+    id: RESIDENCE_CATALOG.kalokairaki.id,
+    slug: RESIDENCE_CATALOG.kalokairaki.slug,
+    spitogatosId: RESIDENCE_CATALOG.kalokairaki.spitogatosId,
+    spitogatosUrl: RESIDENCE_CATALOG.kalokairaki.spitogatosUrl,
     type: 'maisonette',
     navLabel: {
       en: 'Villa Kalokairaki',
@@ -718,7 +719,7 @@ export const PROPERTIES: PropertyItem[] = [
       },
       bedrooms: 2,
       bathrooms: 2,
-      maxGuests: 6,
+      maxGuests: RESIDENCE_CATALOG.kalokairaki.maxGuests,
       renovations: [
         {
           en: 'Kitchen renovated (2022)',

@@ -3,39 +3,24 @@ import express, { type Request, type Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import nodemailer from 'nodemailer';
+import {
+  RESIDENCE_CATALOG,
+  RESIDENCE_IDS,
+  isResidenceId,
+  isSupportedLanguage,
+} from './src/shared/catalog';
+import {
+  INQUIRY_LIMITS,
+  isValidEmail,
+  isValidIsoDate,
+  isValidOptionalPhone,
+  stripControlChars,
+} from './src/shared/validation';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const PRODUCTION_HOSTNAME = (process.env.PRODUCTION_HOSTNAME || 'apartments.mesthanefs.gr').trim();
-
-const ALLOWED_SLUGS = ['mytilinaios', 'eleni', 'kalokairaki'] as const;
 const IMAGE_EXTENSIONS = new Set(['.webp', '.jpg', '.jpeg', '.png']);
-
-const ALLOWED_LANGUAGES = new Set(['en', 'el', 'ru', 'sr', 'mk']);
-
-const PROPERTY_CATALOG: Record<
-  string,
-  { title: string; spitogatosId: string; location: string; maxGuests: number }
-> = {
-  mytilinaios: {
-    title: "Seagull's Retreat 1",
-    spitogatosId: '17880508',
-    location: 'Hanioti (Pallini), Halkidiki',
-    maxGuests: 5,
-  },
-  eleni: {
-    title: "Seagull's Retreat 2",
-    spitogatosId: '15931138',
-    location: 'Hanioti (Pallini), Halkidiki',
-    maxGuests: 4,
-  },
-  kalokairaki: {
-    title: 'Villa Kalokairaki',
-    spitogatosId: '15820336',
-    location: 'Hanioti (Pallini), Halkidiki',
-    maxGuests: 6,
-  },
-};
 
 // In-memory per-IP rate limiter: max 5 inquiry submissions per 15 minutes
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
@@ -91,42 +76,8 @@ function escapeHtml(input: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function stripControlChars(input: string, allowNewlines = false): string {
-  if (allowNewlines) {
-    return input.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
-  }
-  return input.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
 function stripHeaderBreaks(input: string): string {
   return stripControlChars(input, false);
-}
-
-function isValidIsoDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-  const [yearStr, monthStr, dayStr] = value.split('-');
-  const year = Number(yearStr);
-  const month = Number(monthStr);
-  const day = Number(dayStr);
-  if (year < 2024 || year > 2035 || month < 1 || month > 12 || day < 1 || day > 31) {
-    return false;
-  }
-  const parsed = new Date(Date.UTC(year, month - 1, day));
-  return (
-    parsed.getUTCFullYear() === year &&
-    parsed.getUTCMonth() === month - 1 &&
-    parsed.getUTCDate() === day
-  );
-}
-
-function isValidOptionalPhone(phone: string): boolean {
-  if (!phone) return true;
-  if (phone.length > 40) return false;
-  if (!/^[+\d\s().-]+$/.test(phone)) return false;
-  const digitCount = phone.replace(/\D/g, '').length;
-  return digitCount >= 7 && digitCount <= 15;
 }
 
 async function verifyTurnstileToken(token: string, remoteIp: string): Promise<{ ok: boolean; error?: string }> {
@@ -141,7 +92,7 @@ async function verifyTurnstileToken(token: string, remoteIp: string): Promise<{ 
     return { ok: true };
   }
 
-  if (!token || token.length > 2048) {
+  if (!token || token.length > INQUIRY_LIMITS.turnstileTokenMax) {
     return { ok: false, error: 'Security verification token is missing or invalid.' };
   }
 
@@ -207,7 +158,11 @@ function buildInquiryEmail(data: InquiryEmailData): { subject: string; html: str
   const safePhone = data.phone ? escapeHtml(data.phone) : 'Not provided';
   const safeMessageHtml = escapeHtml(data.message).replace(/\r?\n/g, '<br />');
   const waDigits = data.phone.replace(/\D/g, '');
-  const waLink = waDigits.length >= 7 && waDigits.length <= 15 ? `https://wa.me/${waDigits}` : '';
+  const waLink =
+    waDigits.length >= INQUIRY_LIMITS.phoneDigitsMin &&
+    waDigits.length <= INQUIRY_LIMITS.phoneDigitsMax
+      ? `https://wa.me/${waDigits}`
+      : '';
 
   const subject = stripHeaderBreaks(`[Apartments Inquiry] ${data.propertyTitle} — ${data.fullName}`).slice(0, 180);
 
@@ -296,7 +251,7 @@ function getGalleryManifest(): Record<string, string[]> {
   const imagesRoot = path.resolve(process.cwd(), 'public/images');
   const galleries: Record<string, string[]> = {};
 
-  for (const slug of ALLOWED_SLUGS) {
+  for (const slug of RESIDENCE_IDS) {
     const slugDir = path.resolve(imagesRoot, slug);
     if (!slugDir.startsWith(imagesRoot + path.sep) || !fs.existsSync(slugDir)) {
       galleries[slug] = [];
@@ -405,11 +360,11 @@ async function createApp() {
 
       // 3. Field validation & sanitization
       const propertyId = typeof body.propertyId === 'string' ? body.propertyId.trim() : '';
-      const property = PROPERTY_CATALOG[propertyId];
-      if (!property) {
+      if (!isResidenceId(propertyId)) {
         res.status(400).json({ ok: false, error: 'Please select a valid residence.' });
         return;
       }
+      const property = RESIDENCE_CATALOG[propertyId];
 
       const fullName = typeof body.fullName === 'string' ? stripControlChars(body.fullName, false) : '';
       const email = typeof body.email === 'string' ? body.email.trim() : '';
@@ -419,14 +374,14 @@ async function createApp() {
       const checkOut = typeof body.checkOut === 'string' ? body.checkOut.trim() : '';
       const rawGuests = typeof body.guests === 'string' || typeof body.guests === 'number' ? String(body.guests).trim() : '2';
       const rawLang = typeof body.language === 'string' ? body.language.trim().toLowerCase() : 'en';
-      const language = ALLOWED_LANGUAGES.has(rawLang) ? rawLang : 'en';
+      const language = isSupportedLanguage(rawLang) ? rawLang : 'en';
       const turnstileToken = typeof body.turnstileToken === 'string' ? body.turnstileToken.trim() : '';
 
-      if (fullName.length < 2 || fullName.length > 120) {
+      if (fullName.length < INQUIRY_LIMITS.nameMin || fullName.length > INQUIRY_LIMITS.nameMax) {
         res.status(400).json({ ok: false, error: 'Please provide your full name (2–120 characters).' });
         return;
       }
-      if (email.length > 180 || /[\x00-\x1f\x7f\s]/.test(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      if (!isValidEmail(email)) {
         res.status(400).json({ ok: false, error: 'Please provide a valid email address.' });
         return;
       }
@@ -434,7 +389,7 @@ async function createApp() {
         res.status(400).json({ ok: false, error: 'Please provide a valid phone, WhatsApp, or Viber number.' });
         return;
       }
-      if (message.length < 10 || message.length > 2500) {
+      if (message.length < INQUIRY_LIMITS.messageMin || message.length > INQUIRY_LIMITS.messageMax) {
         res.status(400).json({ ok: false, error: 'Please enter a message between 10 and 2,500 characters.' });
         return;
       }
@@ -479,9 +434,9 @@ async function createApp() {
               : 'Flexible / see message';
 
       const { subject, html, text } = buildInquiryEmail({
-        propertyTitle: property.title,
+        propertyTitle: property.defaultTitle,
         spitogatosId: property.spitogatosId,
-        propertyLocation: property.location,
+        propertyLocation: property.defaultLocation,
         datesText,
         guests: safeGuests,
         fullName,
@@ -578,6 +533,19 @@ async function createApp() {
   });
   server.requestTimeout = 30000;
   server.headersTimeout = 35000;
+
+  const shutdown = (signal: string) => {
+    console.info(`[server] Received ${signal}; closing HTTP server.`);
+    const forceTimer = setTimeout(() => process.exit(1), 10000);
+    forceTimer.unref();
+    server.close(() => {
+      clearTimeout(forceTimer);
+      process.exit(0);
+    });
+  };
+
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+  process.once('SIGINT', () => shutdown('SIGINT'));
 }
 
 createApp().catch((err) => {

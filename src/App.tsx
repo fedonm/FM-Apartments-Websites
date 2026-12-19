@@ -25,19 +25,19 @@ function ResidencesApp() {
 
   // Auto-discover any extra optimized WebP/JPG photos placed in public/images/<slug>/
   useEffect(() => {
-    let active = true;
-    fetch('/api/gallery-manifest')
+    const controller = new AbortController();
+    fetch('/api/gallery-manifest', { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { galleries?: Record<string, string[]> } | null) => {
-        if (active && data?.galleries) {
+        if (data?.galleries) {
           setManifestFiles(data.galleries);
         }
       })
       .catch(() => {
-        // Ignore offline/static fetch failures
+        // Ignore offline/aborted/static fetch failures
       });
     return () => {
-      active = false;
+      controller.abort();
     };
   }, []);
 

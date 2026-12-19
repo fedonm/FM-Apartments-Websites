@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
@@ -11,20 +11,125 @@ interface HeaderProps {
   onSelectResidence: (propertyId: PropertyItem['id']) => void;
 }
 
+function smoothstep(t: number): number {
+  const clamped = Math.min(1, Math.max(0, t));
+  return clamped * clamped * (3 - 2 * clamped);
+}
+
 export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
   const { language, setLanguage, t } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
-  const [scrolled, setScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [shifts, setShifts] = useState({ navX: 0, rightX: 0 });
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 56);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const navRef = useRef<HTMLElement | null>(null);
+  const rightRef = useRef<HTMLDivElement | null>(null);
+
+  // Measure resting flex/grid positions (unaffected by CSS transform) to compute smooth relocation deltas
+  const measureShifts = useCallback(() => {
+    const container = containerRef.current;
+    const right = rightRef.current;
+    if (!container || !right) return;
+
+    const containerWidth = container.clientWidth;
+    const centerX = containerWidth / 2;
+    const viewportWidth = window.innerWidth;
+
+    const rightWidth = right.offsetWidth;
+    const rightLeft = right.offsetLeft;
+
+    if (viewportWidth >= 1024 && navRef.current && navRef.current.offsetWidth > 0) {
+      const navWidth = navRef.current.offsetWidth;
+      const navLeft = navRef.current.offsetLeft;
+      const gap = 28;
+      const totalGroupWidth = navWidth + gap + rightWidth;
+      const groupStart = centerX - totalGroupWidth / 2;
+
+      setShifts({
+        navX: groupStart - navLeft,
+        rightX: groupStart + navWidth + gap - rightLeft,
+      });
+    } else if (viewportWidth >= 768) {
+      // Tablet: center the language flags + theme + menu cleanly while left title is hidden
+      setShifts({
+        navX: 0,
+        rightX: centerX - rightWidth / 2 - rightLeft,
+      });
+    } else {
+      // Phone: keep compact right controls anchored comfortably in the top-right corner
+      setShifts({ navX: 0, rightX: 0 });
+    }
   }, []);
 
-  const overHero = !scrolled && !mobileOpen;
+  useLayoutEffect(() => {
+    measureShifts();
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      document.fonts.ready.then(measureShifts).catch(() => {
+        // Ignore font readiness errors
+      });
+    }
+  }, [measureShifts, language, activePropertyId]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measureShifts, { passive: true });
+      return () => window.removeEventListener('resize', measureShifts);
+    }
+
+    const observer = new ResizeObserver(() => measureShifts());
+    observer.observe(container);
+    if (navRef.current) observer.observe(navRef.current);
+    if (rightRef.current) observer.observe(rightRef.current);
+    window.addEventListener('resize', measureShifts, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measureShifts);
+    };
+  }, [measureShifts]);
+
+  // Continuous 0 -> 1 scroll progress between the hero (first sector) and the residencies section
+  useEffect(() => {
+    let rafId = 0;
+
+    const updateProgress = () => {
+      rafId = 0;
+      const heroEl = document.getElementById('top');
+      const heroHeight = heroEl?.offsetHeight || window.innerHeight * 0.85;
+      const start = Math.max(24, heroHeight * 0.22);
+      const end = Math.max(start + 120, heroHeight * 0.82);
+      const raw = (window.scrollY - start) / (end - start);
+      const next = smoothstep(raw);
+
+      setScrollProgress((prev) => (Math.abs(prev - next) < 0.002 ? prev : next));
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateProgress);
+      }
+    };
+
+    updateProgress();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  const activeProperty = PROPERTIES.find((prop) => prop.id === activePropertyId) ?? PROPERTIES[0];
+  const activeResidenceName = activeProperty.navLabel[language];
+
+  const p = mobileOpen ? 1 : scrollProgress;
+  const overHero = p < 0.45 && !mobileOpen;
+  const titleVisible = p > 0.05;
 
   const handleResidenceClick = (propertyId: PropertyItem['id']) => {
     setMobileOpen(false);
@@ -33,26 +138,43 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+      className={`fixed top-0 inset-x-0 z-40 transition-[background-color,color,box-shadow] duration-300 ${
         overHero
-          ? 'bg-gradient-to-b from-[#0C1722]/60 via-[#0C1722]/22 to-transparent text-[#F7F6F2]'
-          : 'bg-[#F7F6F2]/92 dark:bg-[#0C1722]/92 backdrop-blur-md shadow-[0_6px_28px_rgba(20,37,54,0.06)] dark:shadow-[0_6px_28px_rgba(0,0,0,0.32)] text-[#142536] dark:text-[#F2EFE9]'
+          ? 'bg-gradient-to-b from-[#0C1722]/28 via-[#0C1722]/16 to-[#0C1722]/6 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_-1px_0_rgba(255,255,255,0.14),0_6px_24px_rgba(12,23,34,0.08)] text-[#F7F6F2]'
+          : 'bg-[#F7F6F2]/72 dark:bg-[#0C1722]/72 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-1px_0_rgba(20,37,54,0.06),0_10px_30px_rgba(20,37,54,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.09),inset_0_-1px_0_rgba(0,0,0,0.32),0_12px_32px_rgba(0,0,0,0.36)] text-[#142536] dark:text-[#F2EFE9]'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-14 sm:h-16 lg:h-[72px] flex items-center justify-between gap-3 sm:gap-4 lg:gap-6">
-        {/* Zone 1: Brand Wordmark seamlessly integrated over hero */}
+      <div
+        ref={containerRef}
+        className="relative max-w-7xl mx-auto px-4 sm:px-8 h-14 sm:h-16 lg:h-[72px] flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-3 sm:gap-5 lg:gap-8"
+      >
+        {/* Zone 1: Hidden in first sector; smoothly appears once scrolling into residencies */}
         <a
-          href="#top"
-          className={`font-display text-lg sm:text-[22px] font-medium tracking-tight whitespace-nowrap shrink-0 transition-colors ${
-            overHero ? 'text-[#F7F6F2]' : 'text-[#142536] dark:text-[#F2EFE9]'
+          href="#active-residence"
+          aria-hidden={!titleVisible}
+          tabIndex={titleVisible ? undefined : -1}
+          style={{
+            opacity: p,
+            transform: `translate3d(${((1 - p) * -14).toFixed(2)}px, 0, 0)`,
+          }}
+          className={`justify-self-start font-display text-lg sm:text-[21px] font-medium tracking-tight whitespace-nowrap truncate max-w-[210px] sm:max-w-[260px] transition-colors will-change-[transform,opacity] ${
+            titleVisible ? '' : 'pointer-events-none select-none'
+          } ${
+            overHero
+              ? 'text-[#F7F6F2] hover:text-[#EAE5DC]'
+              : 'text-[#142536] dark:text-[#F2EFE9] hover:text-[#54664E] dark:hover:text-[#C8B79A]'
           }`}
         >
-          {t.brand}
+          {activeResidenceName}
         </a>
 
-        {/* Zone 2: ONLY the three residence names */}
+        {/* Zone 2: Residence switcher — smoothly relocates dynamically with scroll */}
         <nav
-          className="hidden lg:flex items-center gap-7"
+          ref={navRef}
+          style={{
+            transform: `translate3d(${((1 - p) * shifts.navX).toFixed(2)}px, 0, 0)`,
+          }}
+          className="hidden lg:flex items-center justify-self-center gap-6 xl:gap-8 will-change-transform"
           aria-label={t.nav.residenceMenuLabel}
         >
           {PROPERTIES.map((prop) => {
@@ -79,10 +201,16 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
           })}
         </nav>
 
-        {/* Zone 3: Night mode toggle + 5 inline SVG flag buttons */}
-        <div className="hidden md:flex items-center gap-3 shrink-0">
+        {/* Zone 3: Languages + Theme + Tablet/Phone menu — smoothly relocates dynamically with scroll */}
+        <div
+          ref={rightRef}
+          style={{
+            transform: `translate3d(${((1 - p) * shifts.rightX).toFixed(2)}px, 0, 0)`,
+          }}
+          className="flex items-center justify-self-end gap-2 sm:gap-2.5 lg:gap-3 shrink-0 will-change-transform"
+        >
           <div
-            className="flex items-center gap-1.5"
+            className="hidden md:flex items-center gap-1.5"
             role="group"
             aria-label="Language switcher"
           >
@@ -113,8 +241,8 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
 
           <span
             aria-hidden="true"
-            className={`h-4 w-px ${
-              overHero ? 'bg-[#F7F6F2]/30' : 'bg-[#DDD7CB] dark:bg-[#243647]'
+            className={`hidden md:block h-4 w-px ${
+              overHero ? 'bg-[#F7F6F2]/30' : 'bg-[#142536]/15 dark:bg-[#F2EFE9]/15'
             }`}
           />
 
@@ -125,37 +253,22 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
             title={isDark ? t.nav.lightMode : t.nav.darkMode}
             className={`p-2 rounded-full transition-colors cursor-pointer shrink-0 ${
               overHero
-                ? 'text-[#F7F6F2] hover:bg-[#F7F6F2]/15'
-                : 'text-[#142536] dark:text-[#F2EFE9] hover:bg-[#EAE5DC] dark:hover:bg-[#182B3D]'
+                ? 'text-[#F7F6F2] hover:bg-[#FFFFFF]/15'
+                : 'text-[#142536] dark:text-[#F2EFE9] hover:bg-[#142536]/8 dark:hover:bg-[#FFFFFF]/10'
             }`}
           >
             {isDark ? <Sun className="w-4 h-4" strokeWidth={1.75} /> : <Moon className="w-4 h-4" strokeWidth={1.75} />}
           </button>
-        </div>
 
-        {/* Tablet & Phone compact controls */}
-        <div className="flex lg:hidden items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={t.nav.toggleTheme}
-            className={`md:hidden p-2 rounded-full transition-colors cursor-pointer ${
-              overHero
-                ? 'text-[#F7F6F2] hover:bg-[#F7F6F2]/15'
-                : 'text-[#142536] dark:text-[#F2EFE9] hover:bg-[#EAE5DC] dark:hover:bg-[#182B3D]'
-            }`}
-          >
-            {isDark ? <Sun className="w-4 h-4" strokeWidth={1.75} /> : <Moon className="w-4 h-4" strokeWidth={1.75} />}
-          </button>
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={mobileOpen}
-            className={`p-2 transition-colors cursor-pointer ${
+            className={`lg:hidden p-2 rounded-full transition-colors cursor-pointer shrink-0 ${
               overHero
-                ? 'text-[#F7F6F2] hover:bg-[#F7F6F2]/15'
-                : 'text-[#142536] dark:text-[#F2EFE9] hover:bg-[#EAE5DC] dark:hover:bg-[#182B3D]'
+                ? 'text-[#F7F6F2] hover:bg-[#FFFFFF]/15'
+                : 'text-[#142536] dark:text-[#F2EFE9] hover:bg-[#142536]/8 dark:hover:bg-[#FFFFFF]/10'
             }`}
           >
             {mobileOpen ? <X className="w-5 h-5" strokeWidth={1.75} /> : <Menu className="w-5 h-5" strokeWidth={1.75} />}
@@ -163,9 +276,9 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
         </div>
       </div>
 
-      {/* Tablet & Phone minimalist drawer */}
+      {/* Tablet & Phone minimalist frosted drawer */}
       {mobileOpen && (
-        <div className="lg:hidden bg-[#F7F6F2] dark:bg-[#0C1722] px-4 sm:px-5 py-3.5 sm:py-5 space-y-3 sm:space-y-5 shadow-[0_18px_36px_rgba(20,37,54,0.12)] dark:shadow-[0_18px_36px_rgba(0,0,0,0.45)]">
+        <div className="lg:hidden bg-[#F7F6F2]/88 dark:bg-[#0C1722]/88 backdrop-blur-xl backdrop-saturate-150 px-4 sm:px-5 py-3.5 sm:py-5 space-y-3 sm:space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_18px_36px_rgba(20,37,54,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_rgba(0,0,0,0.45)]">
           <nav className="flex flex-col space-y-0.5 sm:space-y-1" aria-label={t.nav.residenceMenuLabel}>
             {PROPERTIES.map((prop) => {
               const active = prop.id === activePropertyId;

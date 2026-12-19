@@ -24,6 +24,7 @@ COPY --chown=bun:bun --from=builder /app/package.json ./package.json
 COPY --chown=bun:bun --from=builder /app/node_modules ./node_modules
 COPY --chown=bun:bun --from=builder /app/dist ./dist
 COPY --chown=bun:bun --from=builder /app/public ./public
+COPY --chown=bun:bun --from=builder /app/src/shared ./src/shared
 COPY --chown=bun:bun --from=builder /app/server.ts ./server.ts
 
 USER bun

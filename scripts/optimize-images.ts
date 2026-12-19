@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
+import { RESIDENCE_IDS } from '../src/shared/catalog.ts';
 
 /**
  * Automatic WebP Optimizer targeting 200–400 KB per image.
@@ -11,7 +12,7 @@ import sharp from 'sharp';
  *   npx tsx scripts/optimize-images.ts --source "/path/to/raw-photos" --slug mytilinaios
  */
 
-const ALLOWED_SLUGS = ['mytilinaios', 'eleni', 'kalokairaki', 'hero'] as const;
+const ALLOWED_SLUGS = [...RESIDENCE_IDS, 'hero'] as const;
 const SOURCE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.tiff']);
 
 const MIN_TARGET_BYTES = 200 * 1024;

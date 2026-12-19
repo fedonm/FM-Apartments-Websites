@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { TRANSLATIONS, type TranslationDictionary } from '../data/translations';
-import { LANGUAGES, type Language } from '../types';
+import { isSupportedLanguage } from '../shared/catalog';
+import type { Language } from '../types';
 
 const STORAGE_KEY = 'mesthanefs_language';
 
@@ -17,8 +18,8 @@ function getInitialLanguage(): Language {
     return 'en';
   }
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY) as Language | null;
-    if (saved && LANGUAGES.includes(saved)) {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved && isSupportedLanguage(saved)) {
       return saved;
     }
   } catch {

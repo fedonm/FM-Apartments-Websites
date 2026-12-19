@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#142536" />
+  <!-- Curved palm trunk -->
+  <path
+    d="M30 52C30.4 42.5 31.8 34 34 25.5"
+    stroke="#E5D5BA"
+    stroke-width="3.4"
+    stroke-linecap="round"
+  />
+  <!-- Palm fronds radiating cleanly from crown -->
+  <path
+    d="M34 25.5C27 20.5 18.5 21 13.5 26C19.5 24.5 26.5 25 32.5 27"
+    fill="#E5D5BA"
+  />
+  <path
+    d="M34 25.5C28 16.5 20.5 13 14.5 15C21 17 27.5 20.5 33 25.5"
+    fill="#E5D5BA"
+  />
+  <path
+    d="M34 25.5C34 16 37.5 10.5 43.5 9.5C39.5 14 36.5 19.5 34.5 25.5"
+    fill="#E5D5BA"
+  />
+  <path
+    d="M34 25.5C41 18.5 48.5 17 53 20.5C46.5 21 40.5 22.5 35 26"
+    fill="#E5D5BA"
+  />
+  <path
+    d="M34 25.5C42 24.5 48.5 28 51.5 34C46 30.5 40 28.5 34.5 27"
+    fill="#E5D5BA"
+  />
+  <!-- Subtle shoreline wave -->
+  <path
+    d="M16 52.5C21 50.5 25.5 50.5 30.5 52.2C35.5 53.8 40 53.5 48 51.5"
+    stroke="#95B08C"
+    stroke-width="2.2"
+    stroke-linecap="round"
+  />
+</svg>

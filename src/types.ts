@@ -1,6 +1,12 @@
-export type Language = 'en' | 'el' | 'ru' | 'sr' | 'mk';
+import {
+  SUPPORTED_LANGUAGES,
+  type ResidenceId,
+  type SupportedLanguage,
+} from './shared/catalog';
 
-export const LANGUAGES: readonly Language[] = ['el', 'en', 'ru', 'sr', 'mk'] as const;
+export type Language = SupportedLanguage;
+
+export const LANGUAGES: readonly Language[] = SUPPORTED_LANGUAGES;
 
 export type PropertyTab = 'overview' | 'gallery' | 'amenities' | 'location' | 'inquire';
 
@@ -43,8 +49,8 @@ export interface PropertySpec {
 }
 
 export interface PropertyItem {
-  id: 'mytilinaios' | 'eleni' | 'kalokairaki';
-  slug: 'mytilinaios' | 'eleni' | 'kalokairaki';
+  id: ResidenceId;
+  slug: ResidenceId;
   spitogatosId: string;
   spitogatosUrl: string;
   type: 'apartment' | 'maisonette';

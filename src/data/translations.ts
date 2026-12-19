@@ -1,7 +1,6 @@
 import type { Language } from '../types';
 
 export interface TranslationDictionary {
-  brand: string;
   brandFull: string;
   pageTitle: string;
   nav: {
@@ -11,7 +10,6 @@ export interface TranslationDictionary {
     darkMode: string;
     openMenu: string;
     closeMenu: string;
-    inquire: string;
     scrollToTop: string;
   };
   hero: {
@@ -36,7 +34,6 @@ export interface TranslationDictionary {
     plot: string;
     level: string;
     bedrooms: string;
-    bathrooms: string;
     bathShort: string;
     bathShortPlural: string;
     capacity: string;
@@ -131,7 +128,6 @@ export interface TranslationDictionary {
   footer: {
     copyright: string;
     location: string;
-    domain: string;
     properties: string;
     locationLink: string;
     faq: string;
@@ -141,7 +137,6 @@ export interface TranslationDictionary {
 
 export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
   en: {
-    brand: 'Mesthanefs Residences',
     brandFull: 'Mesthanefs Halkidiki Residences',
     pageTitle: 'Mesthanefs Halkidiki Residences | Hanioti Vacation Rentals',
     nav: {
@@ -151,7 +146,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       darkMode: 'Night',
       openMenu: 'Open navigation menu',
       closeMenu: 'Close navigation menu',
-      inquire: 'Inquire',
       scrollToTop: 'Back to top',
     },
     hero: {
@@ -176,7 +170,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       plot: 'plot',
       level: 'Level',
       bedrooms: 'Bedrooms',
-      bathrooms: 'Bathrooms',
       bathShort: 'bath',
       bathShortPlural: 'baths',
       capacity: 'Guests',
@@ -280,7 +273,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     footer: {
       copyright: 'Mesthanefs Halkidiki Residences. All rights reserved.',
       location: 'Hanioti, Halkidiki, Greece',
-      domain: 'apartments.mesthanefs.gr',
       properties: 'Residence',
       locationLink: 'Hanioti',
       faq: 'FAQ',
@@ -288,7 +280,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
   },
   el: {
-    brand: 'Mesthanefs Residences',
     brandFull: 'Mesthanefs Halkidiki Residences',
     pageTitle: 'Mesthanefs Halkidiki Residences | Διαμονή στη Χανιώτη',
     nav: {
@@ -298,7 +289,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       darkMode: 'Νύχτα',
       openMenu: 'Άνοιγμα μενού',
       closeMenu: 'Κλείσιμο μενού',
-      inquire: 'Επικοινωνία',
       scrollToTop: 'Επιστροφή στην κορυφή',
     },
     hero: {
@@ -323,7 +313,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       plot: 'οικόπεδο',
       level: 'Επίπεδο',
       bedrooms: 'Υπνοδωμάτια',
-      bathrooms: 'Μπάνια',
       bathShort: 'μπάνιο',
       bathShortPlural: 'μπάνια',
       capacity: 'Επισκέπτες',
@@ -427,7 +416,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     footer: {
       copyright: 'Mesthanefs Halkidiki Residences. Με επιφύλαξη παντός δικαιώματος.',
       location: 'Χανιώτη, Χαλκιδική, Ελλάδα',
-      domain: 'apartments.mesthanefs.gr',
       properties: 'Κατοικία',
       locationLink: 'Χανιώτη',
       faq: 'Συχνές Ερωτήσεις',
@@ -435,7 +423,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
   },
   ru: {
-    brand: 'Mesthanefs Residences',
     brandFull: 'Mesthanefs Halkidiki Residences',
     pageTitle: 'Mesthanefs Halkidiki Residences | Аренда в Ханьоти',
     nav: {
@@ -445,7 +432,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       darkMode: 'Ночь',
       openMenu: 'Открыть меню',
       closeMenu: 'Закрыть меню',
-      inquire: 'Запрос',
       scrollToTop: 'Наверх',
     },
     hero: {
@@ -470,7 +456,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       plot: 'участок',
       level: 'Этаж / уровни',
       bedrooms: 'Спальни',
-      bathrooms: 'Ванные',
       bathShort: 'ванная',
       bathShortPlural: 'ванные',
       capacity: 'Гости',
@@ -574,7 +559,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     footer: {
       copyright: 'Mesthanefs Halkidiki Residences. Все права защищены.',
       location: 'Ханьоти, Халкидики, Греция',
-      domain: 'apartments.mesthanefs.gr',
       properties: 'Резиденция',
       locationLink: 'Ханьоти',
       faq: 'Вопросы',
@@ -582,7 +566,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
   },
   sr: {
-    brand: 'Mesthanefs Residences',
     brandFull: 'Mesthanefs Halkidiki Residences',
     pageTitle: 'Mesthanefs Halkidiki Residences | Smeštaj u Haniotiju',
     nav: {
@@ -592,7 +575,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       darkMode: 'Noć',
       openMenu: 'Otvori meni',
       closeMenu: 'Zatvori meni',
-      inquire: 'Upit',
       scrollToTop: 'Nazad na vrh',
     },
     hero: {
@@ -617,7 +599,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       plot: 'плац',
       level: 'Спрат / ниво',
       bedrooms: 'Спаваће собе',
-      bathrooms: 'Купатила',
       bathShort: 'купатило',
       bathShortPlural: 'купатила',
       capacity: 'Гости',
@@ -721,7 +702,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     footer: {
       copyright: 'Mesthanefs Halkidiki Residences. Сва права задржана.',
       location: 'Ханиоти, Халкидики, Грчка',
-      domain: 'apartments.mesthanefs.gr',
       properties: 'Резиденција',
       locationLink: 'Ханиоти',
       faq: 'Питања',
@@ -729,7 +709,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
   },
   mk: {
-    brand: 'Mesthanefs Residences',
     brandFull: 'Mesthanefs Halkidiki Residences',
     pageTitle: 'Mesthanefs Halkidiki Residences | Сместување во Ханиоти',
     nav: {
@@ -739,7 +718,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       darkMode: 'Ноќ',
       openMenu: 'Отвори мени',
       closeMenu: 'Затвори мени',
-      inquire: 'Барање',
       scrollToTop: 'Назад на врв',
     },
     hero: {
@@ -764,7 +742,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       plot: 'плац',
       level: 'Кат / ниво',
       bedrooms: 'Спални соби',
-      bathrooms: 'Бањи',
       bathShort: 'бања',
       bathShortPlural: 'бањи',
       capacity: 'Гости',
@@ -868,7 +845,6 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     footer: {
       copyright: 'Mesthanefs Halkidiki Residences. Сите права се задржани.',
       location: 'Ханиоти, Халкидики, Грција',
-      domain: 'apartments.mesthanefs.gr',
       properties: 'Резиденција',
       locationLink: 'Ханиоти',
       faq: 'Прашања',

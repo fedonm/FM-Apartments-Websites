@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, Send } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { PROPERTIES } from '../data/properties';
+import { DEFAULT_MAX_GUESTS } from '../shared/catalog';
+import {
+  clampGuestCount,
+  INQUIRY_LIMITS,
+  isValidEmail,
+  isValidIsoDate,
+  isValidOptionalPhone,
+} from '../shared/validation';
 import type { InquiryFormData } from '../types';
 import { TurnstileWidget } from './TurnstileWidget';
 
@@ -36,17 +44,24 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [serverError, setServerError] = useState('');
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const submitAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      submitAbortRef.current?.abort();
+    };
+  }, []);
 
   // Sync inquiry property dropdown whenever the active residence changes from header menu
   useEffect(() => {
     if (activePropertyId) {
       const targetProp = PROPERTIES.find((p) => p.id === activePropertyId);
-      const maxAllowed = targetProp?.specs.maxGuests ?? 6;
-      setForm((prev) => {
-        const currentGuests = Number(prev.guests) || 2;
-        const clampedGuests = String(Math.min(Math.max(currentGuests, 1), maxAllowed));
-        return { ...prev, propertyId: activePropertyId, guests: clampedGuests };
-      });
+      const maxAllowed = targetProp?.specs.maxGuests ?? DEFAULT_MAX_GUESTS;
+      setForm((prev) => ({
+        ...prev,
+        propertyId: activePropertyId,
+        guests: clampGuestCount(prev.guests, maxAllowed),
+      }));
       setStatus((prev) => (prev === 'success' ? 'idle' : prev));
       setErrors((prev) => ({ ...prev, propertyId: undefined }));
     }
@@ -69,37 +84,37 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
   }, []);
 
   const selectedProperty = PROPERTIES.find((p) => p.id === form.propertyId);
-  const maxGuestsForSelected = selectedProperty?.specs.maxGuests ?? 6;
+  const maxGuestsForSelected = selectedProperty?.specs.maxGuests ?? DEFAULT_MAX_GUESTS;
 
-  const isValidIsoDate = (value: string): boolean => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const [y, m, d] = value.split('-').map(Number);
-    if (y < 2024 || y > 2035 || m < 1 || m > 12 || d < 1 || d > 31) return false;
-    const parsed = new Date(Date.UTC(y, m - 1, d));
-    return parsed.getUTCFullYear() === y && parsed.getUTCMonth() === m - 1 && parsed.getUTCDate() === d;
+  const updateField = <K extends keyof InquiryFormData>(
+    field: K,
+    value: InquiryFormData[K],
+    clearErrorKey: keyof InquiryFormData = field,
+  ) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => ({ ...prev, [clearErrorKey]: undefined }));
   };
 
   const validate = (): boolean => {
     const nextErrors: Partial<Record<keyof InquiryFormData | 'turnstile', string>> = {};
+    const nameTrimmed = form.fullName.trim();
+    const emailTrimmed = form.email.trim();
+    const phoneTrimmed = form.phone.trim();
+    const messageTrimmed = form.message.trim();
 
     if (!form.propertyId || !selectedProperty) {
       nextErrors.propertyId = t.inquiry.validation.property;
     }
-    if (form.fullName.trim().length < 2 || form.fullName.trim().length > 120) {
+    if (nameTrimmed.length < INQUIRY_LIMITS.nameMin || nameTrimmed.length > INQUIRY_LIMITS.nameMax) {
       nextErrors.fullName = t.inquiry.validation.name;
     }
-    const emailTrimmed = form.email.trim();
-    if (emailTrimmed.length > 180 || /\s/.test(emailTrimmed) || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailTrimmed)) {
+    if (!isValidEmail(emailTrimmed)) {
       nextErrors.email = t.inquiry.validation.email;
     }
-    const phoneTrimmed = form.phone.trim();
-    if (phoneTrimmed) {
-      const digits = phoneTrimmed.replace(/\D/g, '').length;
-      if (phoneTrimmed.length > 40 || !/^[+\d\s().-]+$/.test(phoneTrimmed) || digits < 7 || digits > 15) {
-        nextErrors.phone = t.inquiry.validation.phone;
-      }
+    if (!isValidOptionalPhone(phoneTrimmed)) {
+      nextErrors.phone = t.inquiry.validation.phone;
     }
-    if (form.message.trim().length < 10 || form.message.trim().length > 2500) {
+    if (messageTrimmed.length < INQUIRY_LIMITS.messageMin || messageTrimmed.length > INQUIRY_LIMITS.messageMax) {
       nextErrors.message = t.inquiry.validation.message;
     }
     if ((form.checkIn && !isValidIsoDate(form.checkIn)) || (form.checkOut && !isValidIsoDate(form.checkOut))) {
@@ -115,7 +130,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setServerError('');
 
@@ -123,6 +138,9 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
       return;
     }
 
+    submitAbortRef.current?.abort();
+    const controller = new AbortController();
+    submitAbortRef.current = controller;
     setStatus('submitting');
 
     try {
@@ -132,6 +150,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
           'Content-Type': 'application/json',
           'X-Requested-With': 'fetch',
         },
+        signal: controller.signal,
         body: JSON.stringify({
           ...form,
           language,
@@ -158,10 +177,13 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
       }
 
       setStatus('success');
-      setForm({ ...INITIAL_FORM, propertyId: form.propertyId });
+      setForm({ ...INITIAL_FORM, propertyId: form.propertyId, guests: form.guests });
       setTurnstileToken('');
       setResetTurnstile((c) => c + 1);
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
       setServerError(t.inquiry.errorGeneric);
       setStatus('error');
       setResetTurnstile((c) => c + 1);
@@ -251,11 +273,11 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                     onChange={(e) => {
                       const nextId = e.target.value;
                       const nextProp = PROPERTIES.find((p) => p.id === nextId);
-                      const maxAllowed = nextProp?.specs.maxGuests ?? 6;
+                      const maxAllowed = nextProp?.specs.maxGuests ?? DEFAULT_MAX_GUESTS;
                       setForm((prev) => ({
                         ...prev,
                         propertyId: nextId,
-                        guests: String(Math.min(Math.max(Number(prev.guests) || 2, 1), maxAllowed)),
+                        guests: clampGuestCount(prev.guests, maxAllowed),
                       }));
                       setErrors((prev) => ({ ...prev, propertyId: undefined }));
                     }}
@@ -291,10 +313,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                       id="inquiry-checkin"
                       type="date"
                       value={form.checkIn}
-                      onChange={(e) => {
-                        setForm((prev) => ({ ...prev, checkIn: e.target.value }));
-                        setErrors((prev) => ({ ...prev, checkOut: undefined }));
-                      }}
+                      onChange={(e) => updateField('checkIn', e.target.value, 'checkOut')}
                       className={inputBase}
                     />
                   </div>
@@ -310,10 +329,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                       type="date"
                       value={form.checkOut}
                       min={form.checkIn || undefined}
-                      onChange={(e) => {
-                        setForm((prev) => ({ ...prev, checkOut: e.target.value }));
-                        setErrors((prev) => ({ ...prev, checkOut: undefined }));
-                      }}
+                      onChange={(e) => updateField('checkOut', e.target.value, 'checkOut')}
                       className={inputBase}
                     />
                     {errors.checkOut && (
@@ -330,7 +346,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                     <select
                       id="inquiry-guests"
                       value={form.guests}
-                      onChange={(e) => setForm((prev) => ({ ...prev, guests: e.target.value }))}
+                      onChange={(e) => updateField('guests', e.target.value)}
                       className={inputBase}
                     >
                       {Array.from({ length: maxGuestsForSelected }, (_, i) => i + 1).map((n) => (
@@ -356,13 +372,10 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                     id="inquiry-name"
                     type="text"
                     required
-                    maxLength={120}
+                    maxLength={INQUIRY_LIMITS.nameMax}
                     placeholder={t.inquiry.namePlaceholder}
                     value={form.fullName}
-                    onChange={(e) => {
-                      setForm((prev) => ({ ...prev, fullName: e.target.value }));
-                      setErrors((prev) => ({ ...prev, fullName: undefined }));
-                    }}
+                    onChange={(e) => updateField('fullName', e.target.value)}
                     className={inputBase}
                   />
                   {errors.fullName && (
@@ -383,13 +396,10 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                       id="inquiry-email"
                       type="email"
                       required
-                      maxLength={180}
+                      maxLength={INQUIRY_LIMITS.emailMax}
                       placeholder={t.inquiry.emailPlaceholder}
                       value={form.email}
-                      onChange={(e) => {
-                        setForm((prev) => ({ ...prev, email: e.target.value }));
-                        setErrors((prev) => ({ ...prev, email: undefined }));
-                      }}
+                      onChange={(e) => updateField('email', e.target.value)}
                       className={inputBase}
                     />
                     {errors.email && (
@@ -406,13 +416,10 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                     <input
                       id="inquiry-phone"
                       type="tel"
-                      maxLength={40}
+                      maxLength={INQUIRY_LIMITS.phoneMax}
                       placeholder={t.inquiry.phonePlaceholder}
                       value={form.phone}
-                      onChange={(e) => {
-                        setForm((prev) => ({ ...prev, phone: e.target.value }));
-                        setErrors((prev) => ({ ...prev, phone: undefined }));
-                      }}
+                      onChange={(e) => updateField('phone', e.target.value)}
                       className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm bg-[#F7F6F2]/75 dark:bg-[#0D1824] text-[#4A5866] dark:text-[#A3B2C1] border border-[#E4DFD5] dark:border-[#213345] placeholder:text-[#9AA3AC] dark:placeholder:text-[#5F7386] focus:outline-none focus:bg-[#FFFFFF] dark:focus:bg-[#0F1C2A] focus:text-[#142536] dark:focus:text-[#F2EFE9] focus:border-[#142536] dark:focus:border-[#C8B79A] transition-colors"
                     />
                     {errors.phone && (
@@ -433,13 +440,10 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                     id="inquiry-message"
                     rows={3}
                     required
-                    maxLength={2500}
+                    maxLength={INQUIRY_LIMITS.messageMax}
                     placeholder={t.inquiry.messagePlaceholder}
                     value={form.message}
-                    onChange={(e) => {
-                      setForm((prev) => ({ ...prev, message: e.target.value }));
-                      setErrors((prev) => ({ ...prev, message: undefined }));
-                    }}
+                    onChange={(e) => updateField('message', e.target.value)}
                     className={`${inputBase} resize-y`}
                   />
                   {errors.message && (
