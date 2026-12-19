@@ -39,7 +39,6 @@ export interface PropertySpec {
   bedrooms: number;
   bathrooms: number;
   maxGuests: number;
-  complexInfo: LocalizedText;
   renovations: LocalizedText[];
 }
 
@@ -61,7 +60,6 @@ export interface PropertyItem {
     url: string | null;
     poster: string;
     label: LocalizedText;
-    note: LocalizedText;
   };
   gallery: GalleryImage[];
   amenities: AmenityGroup[];

@@ -4,9 +4,9 @@ export function Footer() {
   const { t } = useLanguage();
   return (
     <footer className="bg-[#0E1B28] dark:bg-[#060D14] text-[#EAE5DC]/75">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-        <div className="space-y-1">
-          <p className="font-display text-xl text-[#F7F6F2]">{t.brandFull}</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-7 sm:py-12 flex flex-col md:flex-row md:items-center md:justify-between gap-4 sm:gap-6">
+        <div className="space-y-0.5 sm:space-y-1">
+          <p className="font-display text-lg sm:text-xl text-[#F7F6F2]">{t.brandFull}</p>
           <p className="text-xs text-[#EAE5DC]/65">{t.footer.location}</p>
         </div>
 

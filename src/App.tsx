@@ -112,7 +112,7 @@ function ResidencesApp() {
         />
 
         {/* Single focused residence per scroll */}
-        <section className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-18 lg:py-22">
+        <section className="max-w-7xl mx-auto px-3.5 sm:px-8 py-6 sm:py-16 lg:py-22">
           <PropertyShowcase
             property={activeProperty}
             propertyOrder={activePropertyIndex}

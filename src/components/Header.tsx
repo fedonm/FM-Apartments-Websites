@@ -39,11 +39,11 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
           : 'bg-[#F7F6F2]/92 dark:bg-[#0C1722]/92 backdrop-blur-md shadow-[0_6px_28px_rgba(20,37,54,0.06)] dark:shadow-[0_6px_28px_rgba(0,0,0,0.32)] text-[#142536] dark:text-[#F2EFE9]'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 lg:h-[72px] flex items-center justify-between gap-4 lg:gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-14 sm:h-16 lg:h-[72px] flex items-center justify-between gap-3 sm:gap-4 lg:gap-6">
         {/* Zone 1: Brand Wordmark seamlessly integrated over hero */}
         <a
           href="#top"
-          className={`font-display text-xl sm:text-[22px] font-medium tracking-tight whitespace-nowrap shrink-0 transition-colors ${
+          className={`font-display text-lg sm:text-[22px] font-medium tracking-tight whitespace-nowrap shrink-0 transition-colors ${
             overHero ? 'text-[#F7F6F2]' : 'text-[#142536] dark:text-[#F2EFE9]'
           }`}
         >
@@ -165,8 +165,8 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
 
       {/* Tablet & Phone minimalist drawer */}
       {mobileOpen && (
-        <div className="lg:hidden bg-[#F7F6F2] dark:bg-[#0C1722] px-5 py-5 space-y-5 shadow-[0_18px_36px_rgba(20,37,54,0.12)] dark:shadow-[0_18px_36px_rgba(0,0,0,0.45)]">
-          <nav className="flex flex-col space-y-1" aria-label={t.nav.residenceMenuLabel}>
+        <div className="lg:hidden bg-[#F7F6F2] dark:bg-[#0C1722] px-4 sm:px-5 py-3.5 sm:py-5 space-y-3 sm:space-y-5 shadow-[0_18px_36px_rgba(20,37,54,0.12)] dark:shadow-[0_18px_36px_rgba(0,0,0,0.45)]">
+          <nav className="flex flex-col space-y-0.5 sm:space-y-1" aria-label={t.nav.residenceMenuLabel}>
             {PROPERTIES.map((prop) => {
               const active = prop.id === activePropertyId;
               return (
@@ -174,7 +174,7 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
                   key={prop.id}
                   type="button"
                   onClick={() => handleResidenceClick(prop.id)}
-                  className={`py-2.5 text-left text-base flex items-center justify-between transition-colors cursor-pointer ${
+                  className={`py-2 sm:py-2.5 text-left text-sm sm:text-base flex items-center justify-between transition-colors cursor-pointer ${
                     active
                       ? 'font-semibold text-[#142536] dark:text-[#C8B79A]'
                       : 'text-[#4A5866] dark:text-[#B6C0CA]'
@@ -182,7 +182,7 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
                 >
                   <span>{prop.navLabel[language]}</span>
                   {active && (
-                    <span className="text-[11px] uppercase tracking-widest text-[#54664E] dark:text-[#C8B79A]">
+                    <span className="text-[10px] sm:text-[11px] uppercase tracking-widest text-[#54664E] dark:text-[#C8B79A]">
                       {t.property.switchLabel}
                     </span>
                   )}

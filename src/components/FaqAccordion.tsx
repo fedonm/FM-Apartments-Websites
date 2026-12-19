@@ -9,16 +9,16 @@ export function FaqAccordion() {
 
   return (
     <section id="faq" className="bg-[#F7F6F2] dark:bg-[#0C1722] scroll-mt-20 transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-20 lg:py-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-20 lg:py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12">
           <div className="lg:col-span-4">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#54664E] dark:text-[#95B08C] mb-3">
+            <p className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.14em] text-[#54664E] dark:text-[#95B08C] mb-2 sm:mb-3">
               {t.faq.kicker}
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl text-[#142536] dark:text-[#F2EFE9] font-normal leading-[1.12] mb-4">
+            <h2 className="font-display text-2xl sm:text-4xl text-[#142536] dark:text-[#F2EFE9] font-normal leading-[1.12] mb-2.5 sm:mb-4">
               {t.faq.title}
             </h2>
-            <p className="text-sm sm:text-base text-[#4A5866] dark:text-[#B6C0CA] leading-relaxed">
+            <p className="text-[13px] sm:text-base text-[#4A5866] dark:text-[#B6C0CA] leading-relaxed">
               {t.faq.lead}
             </p>
           </div>
@@ -32,17 +32,17 @@ export function FaqAccordion() {
                     type="button"
                     onClick={() => setOpenId(isOpen ? null : item.id)}
                     aria-expanded={isOpen}
-                    className="w-full py-5 flex items-center justify-between gap-6 text-left cursor-pointer group"
+                    className="w-full py-3.5 sm:py-5 flex items-center justify-between gap-4 sm:gap-6 text-left cursor-pointer group"
                   >
-                    <span className="font-display text-xl sm:text-2xl text-[#142536] dark:text-[#F2EFE9] group-hover:text-[#54664E] dark:group-hover:text-[#C8B79A] transition-colors leading-snug">
+                    <span className="font-display text-base sm:text-2xl text-[#142536] dark:text-[#F2EFE9] group-hover:text-[#54664E] dark:group-hover:text-[#C8B79A] transition-colors leading-snug">
                       {item.question[language]}
                     </span>
                     <span className="text-[#54664E] dark:text-[#95B08C] shrink-0">
-                      {isOpen ? <Minus className="w-5 h-5" strokeWidth={1.6} /> : <Plus className="w-5 h-5" strokeWidth={1.6} />}
+                      {isOpen ? <Minus className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={1.6} /> : <Plus className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={1.6} />}
                     </span>
                   </button>
                   {isOpen && (
-                    <div className="pb-6 pr-8 text-sm sm:text-base text-[#4A5866] dark:text-[#B6C0CA] leading-[1.75]">
+                    <div className="pb-4 pr-4 sm:pb-6 sm:pr-8 text-xs sm:text-base text-[#4A5866] dark:text-[#B6C0CA] leading-relaxed sm:leading-[1.75]">
                       {item.answer[language]}
                     </div>
                   )}

@@ -94,13 +94,6 @@ export const PROPERTIES: PropertyItem[] = [
       bedrooms: 2,
       bathrooms: 1,
       maxGuests: 5,
-      complexInfo: {
-        en: 'Complex of 20 apartments',
-        el: 'Συγκρότημα 20 διαμερισμάτων',
-        ru: 'Комплекс из 20 апартаментов',
-        sr: 'Комплекс од 20 апартмана',
-        mk: 'Комплекс од 20 апартмани',
-      },
       renovations: [
         {
           en: 'Bedrooms renovated (2024)',
@@ -128,13 +121,6 @@ export const PROPERTIES: PropertyItem[] = [
         ru: 'Видеообзор резиденции (скоро)',
         sr: 'Видео обилазак резиденције (ускоро)',
         mk: 'Видео прошетка низ резиденцијата (наскоро)',
-      },
-      note: {
-        en: 'Dedicated 16:9 video showcase slot reserved for this residence.',
-        el: 'Θέση 16:9 προετοιμασμένη για μελλοντική προβολή βίντεο.',
-        ru: 'Подготовленное место 16:9 для будущего видеообзора.',
-        sr: 'Резервисано место 16:9 за будући видео снимак.',
-        mk: 'Резервирано место 16:9 за идно видео.',
       },
     },
     gallery: [
@@ -420,13 +406,6 @@ export const PROPERTIES: PropertyItem[] = [
       bedrooms: 1,
       bathrooms: 1,
       maxGuests: 4,
-      complexInfo: {
-        en: 'Complex of 20 apartments',
-        el: 'Συγκρότημα 20 διαμερισμάτων',
-        ru: 'Комплекс из 20 апартаментов',
-        sr: 'Комплекс од 20 апартмана',
-        mk: 'Комплекс од 20 апартмани',
-      },
       renovations: [
         {
           en: 'Bedroom renovated (2024)',
@@ -454,13 +433,6 @@ export const PROPERTIES: PropertyItem[] = [
         ru: 'Видеообзор резиденции (скоро)',
         sr: 'Видео обилазак резиденције (ускоро)',
         mk: 'Видео прошетка низ резиденцијата (наскоро)',
-      },
-      note: {
-        en: 'Dedicated 16:9 video showcase slot reserved for this residence.',
-        el: 'Θέση 16:9 προετοιμασμένη για μελλοντική προβολή βίντεο.',
-        ru: 'Подготовленное место 16:9 для будущего видеообзора.',
-        sr: 'Резервисано место 16:9 за будући видео снимак.',
-        mk: 'Резервирано место 16:9 за идно видео.',
       },
     },
     gallery: [
@@ -747,13 +719,6 @@ export const PROPERTIES: PropertyItem[] = [
       bedrooms: 2,
       bathrooms: 2,
       maxGuests: 6,
-      complexInfo: {
-        en: 'Settlement of 8 maisonettes (8 acres)',
-        el: 'Οικισμός 8 μεζονετών (8 στρέμματα)',
-        ru: 'Комплекс из 8 мезонетов (8 000 кв.м)',
-        sr: 'Насеље од 8 мезонета (8.000 m²)',
-        mk: 'Комплекс од 8 мезонети (8.000 m²)',
-      },
       renovations: [
         {
           en: 'Kitchen renovated (2022)',
@@ -788,13 +753,6 @@ export const PROPERTIES: PropertyItem[] = [
         ru: 'Видео мезонета и сада (скоро)',
         sr: 'Видео мезонете и врта (ускоро)',
         mk: 'Видео на мезонетата и градината (наскоро)',
-      },
-      note: {
-        en: 'Dedicated 16:9 video showcase slot reserved for this residence.',
-        el: 'Θέση 16:9 προετοιμασμένη για μελλοντική προβολή βίντεο.',
-        ru: 'Подготовленное место 16:9 для будущего видеообзора.',
-        sr: 'Резервисано место 16:9 за будући видео снимак.',
-        mk: 'Резервирано место 16:9 за идно видео.',
       },
     },
     gallery: [

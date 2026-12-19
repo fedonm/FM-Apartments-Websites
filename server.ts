@@ -13,27 +13,34 @@ const IMAGE_EXTENSIONS = new Set(['.webp', '.jpg', '.jpeg', '.png']);
 
 const ALLOWED_LANGUAGES = new Set(['en', 'el', 'ru', 'sr', 'mk']);
 
-const PROPERTY_CATALOG: Record<string, { title: string; spitogatosId: string; location: string }> = {
+const PROPERTY_CATALOG: Record<
+  string,
+  { title: string; spitogatosId: string; location: string; maxGuests: number }
+> = {
   mytilinaios: {
     title: "Seagull's Retreat 1",
     spitogatosId: '17880508',
     location: 'Hanioti (Pallini), Halkidiki',
+    maxGuests: 5,
   },
   eleni: {
     title: "Seagull's Retreat 2",
     spitogatosId: '15931138',
     location: 'Hanioti (Pallini), Halkidiki',
+    maxGuests: 4,
   },
   kalokairaki: {
     title: 'Villa Kalokairaki',
     spitogatosId: '15820336',
     location: 'Hanioti (Pallini), Halkidiki',
+    maxGuests: 6,
   },
 };
 
 // In-memory per-IP rate limiter: max 5 inquiry submissions per 15 minutes
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 5;
+const RATE_LIMIT_MAX_BUCKETS = 2000;
 const rateBuckets = new Map<string, number[]>();
 
 function isRateLimited(ip: string): boolean {
@@ -49,8 +56,8 @@ function isRateLimited(ip: string): boolean {
   recent.push(now);
   rateBuckets.set(ip, recent);
 
-  // Opportunistic cleanup so memory stays bounded
-  if (rateBuckets.size > 2000) {
+  // Bounded memory cleanup: prune expired buckets, then evict oldest entries if still over cap
+  if (rateBuckets.size > RATE_LIMIT_MAX_BUCKETS) {
     for (const [key, timestamps] of rateBuckets.entries()) {
       const alive = timestamps.filter((ts) => ts > cutoff);
       if (alive.length === 0) {
@@ -59,17 +66,20 @@ function isRateLimited(ip: string): boolean {
         rateBuckets.set(key, alive);
       }
     }
+    while (rateBuckets.size > RATE_LIMIT_MAX_BUCKETS) {
+      const oldestKey = rateBuckets.keys().next().value;
+      if (oldestKey === undefined) break;
+      rateBuckets.delete(oldestKey);
+    }
   }
 
   return false;
 }
 
 function getClientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    return forwarded.split(',')[0].trim();
-  }
-  return req.ip || req.socket.remoteAddress || 'unknown';
+  // Rely on Express req.ip (with trust proxy: 1) rather than raw client-controlled X-Forwarded-For
+  const ip = (req.ip || req.socket.remoteAddress || 'unknown').trim();
+  return ip.startsWith('::ffff:') ? ip.slice(7) : ip;
 }
 
 function escapeHtml(input: string): string {
@@ -81,12 +91,42 @@ function escapeHtml(input: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function stripControlChars(input: string, allowNewlines = false): string {
+  if (allowNewlines) {
+    return input.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '');
+  }
+  return input.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 function stripHeaderBreaks(input: string): string {
-  return input.replace(/[\r\n]+/g, ' ').trim();
+  return stripControlChars(input, false);
 }
 
 function isValidIsoDate(value: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const [yearStr, monthStr, dayStr] = value.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+  if (year < 2024 || year > 2035 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
+
+function isValidOptionalPhone(phone: string): boolean {
+  if (!phone) return true;
+  if (phone.length > 40) return false;
+  if (!/^[+\d\s().-]+$/.test(phone)) return false;
+  const digitCount = phone.replace(/\D/g, '').length;
+  return digitCount >= 7 && digitCount <= 15;
 }
 
 async function verifyTurnstileToken(token: string, remoteIp: string): Promise<{ ok: boolean; error?: string }> {
@@ -94,14 +134,15 @@ async function verifyTurnstileToken(token: string, remoteIp: string): Promise<{ 
 
   if (!secret) {
     if (IS_PRODUCTION) {
-      console.warn('[turnstile] CLOUDFLARE_TURNSTILE_SECRET_KEY is not set in production.');
+      console.error('[turnstile] CLOUDFLARE_TURNSTILE_SECRET_KEY is not set in production; rejecting request.');
+      return { ok: false, error: 'Security verification is temporarily unavailable.' };
     }
-    // Gracefully allow when secret is unconfigured in preview/dev setups
+    // Gracefully allow only in non-production preview/development environments
     return { ok: true };
   }
 
-  if (!token) {
-    return { ok: false, error: 'Security verification token is missing.' };
+  if (!token || token.length > 2048) {
+    return { ok: false, error: 'Security verification token is missing or invalid.' };
   }
 
   const controller = new AbortController();
@@ -163,12 +204,12 @@ function buildInquiryEmail(data: InquiryEmailData): { subject: string; html: str
   const safeGuests = escapeHtml(data.guests);
   const safeName = escapeHtml(data.fullName);
   const safeEmail = escapeHtml(data.email);
-  const safePhone = escapeHtml(data.phone);
+  const safePhone = data.phone ? escapeHtml(data.phone) : 'Not provided';
   const safeMessageHtml = escapeHtml(data.message).replace(/\r?\n/g, '<br />');
   const waDigits = data.phone.replace(/\D/g, '');
-  const waLink = waDigits.length >= 7 ? `https://wa.me/${waDigits}` : '';
+  const waLink = waDigits.length >= 7 && waDigits.length <= 15 ? `https://wa.me/${waDigits}` : '';
 
-  const subject = stripHeaderBreaks(`[Apartments Inquiry] ${data.propertyTitle} — ${data.fullName}`);
+  const subject = stripHeaderBreaks(`[Apartments Inquiry] ${data.propertyTitle} — ${data.fullName}`).slice(0, 180);
 
   const text = [
     `New Property Inquiry • ${PRODUCTION_HOSTNAME}`,
@@ -179,7 +220,7 @@ function buildInquiryEmail(data: InquiryEmailData): { subject: string; html: str
     `Guests: ${data.guests}`,
     `Guest Name: ${data.fullName}`,
     `Email: ${data.email}`,
-    `Phone / WhatsApp: ${data.phone}${waLink ? ` (${waLink})` : ''}`,
+    `Phone / WhatsApp / Viber: ${data.phone || 'Not provided'}${waLink ? ` (${waLink})` : ''}`,
     `Form Language: ${data.language.toUpperCase()}`,
     '',
     'Message:',
@@ -226,10 +267,10 @@ function buildInquiryEmail(data: InquiryEmailData): { subject: string; html: str
               </td>
             </tr>
             <tr>
-              <td style="padding:10px 0;border-bottom:1px solid #EAE5DC;color:#6C7884;vertical-align:top;">Phone / WhatsApp</td>
+              <td style="padding:10px 0;border-bottom:1px solid #EAE5DC;color:#6C7884;vertical-align:top;">Phone / WhatsApp / Viber</td>
               <td style="padding:10px 0;border-bottom:1px solid #EAE5DC;color:#142536;">
                 ${safePhone}
-                ${waLink ? `<br /><a href="${waLink}" style="display:inline-block;margin-top:4px;font-size:12px;color:#54664E;text-decoration:underline;">Open WhatsApp Chat</a>` : ''}
+                ${waLink ? `<br /><a href="${waLink}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:12px;color:#54664E;text-decoration:underline;">Open WhatsApp Chat</a>` : ''}
               </td>
             </tr>
           </table>
@@ -267,7 +308,7 @@ function getGalleryManifest(): Record<string, string[]> {
         .readdirSync(slugDir, { withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map((entry) => entry.name)
-        .filter((name) => IMAGE_EXTENSIONS.has(path.extname(name).toLowerCase()))
+        .filter((name) => !name.startsWith('.') && IMAGE_EXTENSIONS.has(path.extname(name).toLowerCase()))
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
         .map((name) => `/images/${slug}/${encodeURIComponent(name)}`);
       galleries[slug] = files;
@@ -287,10 +328,39 @@ async function createApp() {
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    if (IS_PRODUCTION) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      res.setHeader(
+        'Content-Security-Policy',
+        [
+          "default-src 'self'",
+          "script-src 'self' https://challenges.cloudflare.com",
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+          "font-src 'self' https://fonts.gstatic.com",
+          "img-src 'self' data: https:",
+          "frame-src https://www.openstreetmap.org https://challenges.cloudflare.com",
+          "connect-src 'self' https://challenges.cloudflare.com",
+          "base-uri 'self'",
+          "object-src 'none'",
+          "form-action 'self'",
+        ].join('; '),
+      );
+    }
     next();
   });
 
   app.use(express.json({ limit: '64kb' }));
+
+  // Return clean JSON 400 on malformed JSON payloads instead of Express HTML error pages
+  app.use((err: unknown, _req: Request, res: Response, next: express.NextFunction) => {
+    if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+      res.status(400).json({ ok: false, error: 'Invalid request payload.' });
+      return;
+    }
+    next(err);
+  });
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
@@ -308,6 +378,11 @@ async function createApp() {
 
   app.post('/api/inquiry', async (req: Request, res: Response) => {
     try {
+      if (!req.is('application/json')) {
+        res.status(415).json({ ok: false, error: 'Unsupported content type.' });
+        return;
+      }
+
       const body = req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
 
       // 1. Hidden anti-bot honeypot field — silently accept without dispatching email
@@ -336,10 +411,10 @@ async function createApp() {
         return;
       }
 
-      const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : '';
+      const fullName = typeof body.fullName === 'string' ? stripControlChars(body.fullName, false) : '';
       const email = typeof body.email === 'string' ? body.email.trim() : '';
-      const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
-      const message = typeof body.message === 'string' ? body.message.trim() : '';
+      const phone = typeof body.phone === 'string' ? stripControlChars(body.phone, false) : '';
+      const message = typeof body.message === 'string' ? stripControlChars(body.message, true).trim() : '';
       const checkIn = typeof body.checkIn === 'string' ? body.checkIn.trim() : '';
       const checkOut = typeof body.checkOut === 'string' ? body.checkOut.trim() : '';
       const rawGuests = typeof body.guests === 'string' || typeof body.guests === 'number' ? String(body.guests).trim() : '2';
@@ -351,12 +426,12 @@ async function createApp() {
         res.status(400).json({ ok: false, error: 'Please provide your full name (2–120 characters).' });
         return;
       }
-      if (email.length > 180 || /[\r\n]/.test(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      if (email.length > 180 || /[\x00-\x1f\x7f\s]/.test(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
         res.status(400).json({ ok: false, error: 'Please provide a valid email address.' });
         return;
       }
-      if (phone.length > 40 || phone.replace(/\D/g, '').length < 7) {
-        res.status(400).json({ ok: false, error: 'Please provide a valid phone or WhatsApp number.' });
+      if (!isValidOptionalPhone(phone)) {
+        res.status(400).json({ ok: false, error: 'Please provide a valid phone, WhatsApp, or Viber number.' });
         return;
       }
       if (message.length < 10 || message.length > 2500) {
@@ -373,10 +448,14 @@ async function createApp() {
       }
 
       const parsedGuests = Number(rawGuests);
-      const safeGuests =
-        Number.isFinite(parsedGuests) && parsedGuests >= 1 && parsedGuests <= 10
-          ? String(Math.floor(parsedGuests))
-          : '2';
+      if (!Number.isInteger(parsedGuests) || parsedGuests < 1 || parsedGuests > property.maxGuests) {
+        res.status(400).json({
+          ok: false,
+          error: `Please select between 1 and ${property.maxGuests} guests for this residence.`,
+        });
+        return;
+      }
+      const safeGuests = String(parsedGuests);
 
       // 4. Cloudflare Turnstile server-side verification
       const turnstileResult = await verifyTurnstileToken(turnstileToken, clientIp);
@@ -417,12 +496,12 @@ async function createApp() {
       const smtpSecure = String(process.env.SMTP_SECURE || '').toLowerCase() === 'true' || smtpPort === 465;
       const smtpUser = (process.env.SMTP_USER || '').trim();
       const smtpPass = process.env.SMTP_PASS || '';
-      const smtpFrom = (process.env.SMTP_FROM || smtpUser || `noreply@${PRODUCTION_HOSTNAME}`).trim();
-      const notificationEmail = (process.env.NOTIFICATION_EMAIL || '').trim();
+      const smtpFrom = stripHeaderBreaks(process.env.SMTP_FROM || smtpUser || `noreply@${PRODUCTION_HOSTNAME}`);
+      const notificationEmail = stripHeaderBreaks(process.env.NOTIFICATION_EMAIL || '');
 
       if (!smtpHost || !notificationEmail) {
         if (!IS_PRODUCTION) {
-          console.info(`[inquiry-preview] SMTP not configured. Would send "${subject}" (replyTo: ${email})`);
+          console.info(`[inquiry-preview] SMTP not configured. Inquiry validated for residence "${propertyId}".`);
           res.status(200).json({ ok: true, previewMode: true });
           return;
         }
@@ -439,6 +518,7 @@ async function createApp() {
         port: smtpPort,
         secure: smtpSecure,
         auth: smtpUser ? { user: smtpUser, pass: smtpPass } : undefined,
+        tls: { minVersion: 'TLSv1.2' },
         connectionTimeout: 10000,
         greetingTimeout: 10000,
         socketTimeout: 15000,
@@ -463,8 +543,20 @@ async function createApp() {
     }
   });
 
+  // Always return JSON 404 for unknown API endpoints instead of falling through to SPA HTML
+  app.all('/api/*', (_req: Request, res: Response) => {
+    res.status(404).json({ ok: false, error: 'Endpoint not found.' });
+  });
+
   // Always serve public/images cleanly for both dev & prod
-  app.use('/images', express.static(path.resolve(process.cwd(), 'public/images'), { maxAge: IS_PRODUCTION ? '7d' : 0 }));
+  app.use(
+    '/images',
+    express.static(path.resolve(process.cwd(), 'public/images'), {
+      maxAge: IS_PRODUCTION ? '7d' : 0,
+      dotfiles: 'ignore',
+      index: false,
+    }),
+  );
 
   if (!IS_PRODUCTION) {
     const { createServer: createViteServer } = await import('vite');
@@ -475,15 +567,17 @@ async function createApp() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath, { maxAge: '1d' }));
+    app.use(express.static(distPath, { maxAge: '1d', dotfiles: 'ignore' }));
     app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`[server] ${PRODUCTION_HOSTNAME} listening on http://localhost:${PORT} (${IS_PRODUCTION ? 'production' : 'development'})`);
   });
+  server.requestTimeout = 30000;
+  server.headersTimeout = 35000;
 }
 
 createApp().catch((err) => {

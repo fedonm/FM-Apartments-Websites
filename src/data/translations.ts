@@ -37,6 +37,8 @@ export interface TranslationDictionary {
     level: string;
     bedrooms: string;
     bathrooms: string;
+    bathShort: string;
+    bathShortPlural: string;
     capacity: string;
     upTo: string;
     sqmUnit: string;
@@ -119,7 +121,6 @@ export interface TranslationDictionary {
     };
     ownerBoxTitle: string;
     ownerBoxBody: string;
-    ownerBoxHost: string;
   };
   lightbox: {
     close: string;
@@ -176,6 +177,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       level: 'Level',
       bedrooms: 'Bedrooms',
       bathrooms: 'Bathrooms',
+      bathShort: 'bath',
+      bathShortPlural: 'baths',
       capacity: 'Guests',
       upTo: 'Up to',
       sqmUnit: 'sq.m.',
@@ -243,7 +246,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       namePlaceholder: 'e.g. Maria Papadopoulou',
       emailLabel: 'Email Address',
       emailPlaceholder: 'you@example.com',
-      phoneLabel: 'Phone / WhatsApp',
+      phoneLabel: 'Phone / WhatsApp / Viber (optional)',
       phonePlaceholder: '+30 69... or international format',
       messageLabel: 'Message & Questions',
       messagePlaceholder: 'Share your preferred month(s), flexible arrival window, or any questions about the residence...',
@@ -261,13 +264,12 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
         property: 'Please select a residence.',
         name: 'Please enter your full name (at least 2 characters).',
         email: 'Please enter a valid email address.',
-        phone: 'Please enter a valid phone or WhatsApp number.',
+        phone: 'Please enter a valid phone, WhatsApp, or Viber number.',
         message: 'Please include a short message (at least 10 characters).',
         dates: 'Check-out date should be after the check-in date.',
       },
       ownerBoxTitle: 'Direct Owner Response',
       ownerBoxBody: 'No intermediaries, no booking platform commissions, and no automated replies—every inquiry is answered personally regarding availability and seasonal terms.',
-      ownerBoxHost: 'Hosted independently at apartments.mesthanefs.gr',
     },
     lightbox: {
       close: 'Close lightbox',
@@ -322,6 +324,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       level: 'Επίπεδο',
       bedrooms: 'Υπνοδωμάτια',
       bathrooms: 'Μπάνια',
+      bathShort: 'μπάνιο',
+      bathShortPlural: 'μπάνια',
       capacity: 'Επισκέπτες',
       upTo: 'Έως',
       sqmUnit: 'τ.μ.',
@@ -389,7 +393,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       namePlaceholder: 'π.χ. Μαρία Παπαδοπούλου',
       emailLabel: 'Email',
       emailPlaceholder: 'you@example.com',
-      phoneLabel: 'Τηλέφωνο / WhatsApp',
+      phoneLabel: 'Τηλέφωνο / WhatsApp / Viber (προαιρετικό)',
       phonePlaceholder: '+30 69... ή διεθνής μορφή',
       messageLabel: 'Μήνυμα & Ερωτήσεις',
       messagePlaceholder: 'Αναφέρετε τον επιθυμητό μήνα ή περίοδο, τυχόν ευελιξία στις ημερομηνίες ή όποια απορία έχετε...',
@@ -407,13 +411,12 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
         property: 'Παρακαλούμε επιλέξτε κατοικία.',
         name: 'Παρακαλούμε εισάγετε το ονοματεπώνυμό σας (τουλάχιστον 2 χαρακτήρες).',
         email: 'Παρακαλούμε εισάγετε έγκυρη διεύθυνση email.',
-        phone: 'Παρακαλούμε εισάγετε έγκυρο τηλέφωνο ή WhatsApp.',
+        phone: 'Παρακαλούμε εισάγετε έγκυρο τηλέφωνο, WhatsApp ή Viber.',
         message: 'Παρακαλούμε γράψτε ένα σύντομο μήνυμα (τουλάχιστον 10 χαρακτήρες).',
         dates: 'Η ημερομηνία αναχώρησης πρέπει να είναι μεταγενέστερη της άφιξης.',
       },
       ownerBoxTitle: 'Απευθείας Απάντηση Ιδιοκτήτη',
       ownerBoxBody: 'Χωρίς μεσάζοντες και χωρίς προμήθειες πλατφόρμας—κάθε μήνυμα απαντάται προσωπικά σχετικά με τη διαθεσιμότητα και τους όρους της σεζόν.',
-      ownerBoxHost: 'Ανεξάρτητη φιλοξενία στο apartments.mesthanefs.gr',
     },
     lightbox: {
       close: 'Κλείσιμο',
@@ -468,6 +471,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       level: 'Этаж / уровни',
       bedrooms: 'Спальни',
       bathrooms: 'Ванные',
+      bathShort: 'ванная',
+      bathShortPlural: 'ванные',
       capacity: 'Гости',
       upTo: 'До',
       sqmUnit: 'кв.м',
@@ -535,7 +540,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       namePlaceholder: 'например, Мария Иванова',
       emailLabel: 'Электронная почта',
       emailPlaceholder: 'you@example.com',
-      phoneLabel: 'Телефон / WhatsApp',
+      phoneLabel: 'Телефон / WhatsApp / Viber (необязательно)',
       phonePlaceholder: '+30 69... или международный формат',
       messageLabel: 'Сообщение и вопросы',
       messagePlaceholder: 'Укажите желаемый месяц или период, гибкость по датам и любые вопросы о резиденции...',
@@ -553,13 +558,12 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
         property: 'Пожалуйста, выберите резиденцию.',
         name: 'Введите имя и фамилию (минимум 2 символа).',
         email: 'Введите корректный адрес электронной почты.',
-        phone: 'Введите корректный номер телефона или WhatsApp.',
+        phone: 'Введите корректный номер телефона, WhatsApp или Viber.',
         message: 'Напишите короткое сообщение (минимум 10 символов).',
         dates: 'Дата выезда должна быть позже даты заезда.',
       },
       ownerBoxTitle: 'Личный ответ владельца',
       ownerBoxBody: 'Без посредников, комиссий платформ и шаблонных ответов — на каждый запрос владелец отвечает лично.',
-      ownerBoxHost: 'Независимый сайт apartments.mesthanefs.gr',
     },
     lightbox: {
       close: 'Закрыть',
@@ -614,6 +618,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       level: 'Спрат / ниво',
       bedrooms: 'Спаваће собе',
       bathrooms: 'Купатила',
+      bathShort: 'купатило',
+      bathShortPlural: 'купатила',
       capacity: 'Гости',
       upTo: 'До',
       sqmUnit: 'm²',
@@ -681,7 +687,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       namePlaceholder: 'нпр. Марија Петровић',
       emailLabel: 'Е-пошта',
       emailPlaceholder: 'you@example.com',
-      phoneLabel: 'Телефон / WhatsApp',
+      phoneLabel: 'Телефон / WhatsApp / Viber (опционо)',
       phonePlaceholder: '+381 6... или међународни формат',
       messageLabel: 'Порука и питања',
       messagePlaceholder: 'Наведите жељени месец или период, флексибилност датума и сва питања о смештају...',
@@ -699,13 +705,12 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
         property: 'Изаберите резиденцију.',
         name: 'Унесите име и презиме (најмање 2 карактера).',
         email: 'Унесите исправну адресу е-поште.',
-        phone: 'Унесите исправан број телефона или WhatsApp.',
+        phone: 'Унесите исправан број телефона, WhatsApp или Viber.',
         message: 'Напишите кратку поруку (најмање 10 карактера).',
         dates: 'Датум одласка мора бити после датума доласка.',
       },
       ownerBoxTitle: 'Лични одговор власника',
       ownerBoxBody: 'Без посредника, провизија платформи и аутоматских шаблона — на свако питање власник одговара лично.',
-      ownerBoxHost: 'Самосталан сајт apartments.mesthanefs.gr',
     },
     lightbox: {
       close: 'Затвори',
@@ -760,6 +765,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       level: 'Кат / ниво',
       bedrooms: 'Спални соби',
       bathrooms: 'Бањи',
+      bathShort: 'бања',
+      bathShortPlural: 'бањи',
       capacity: 'Гости',
       upTo: 'До',
       sqmUnit: 'm²',
@@ -827,7 +834,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       namePlaceholder: 'пр. Марија Стојановска',
       emailLabel: 'Е-пошта',
       emailPlaceholder: 'you@example.com',
-      phoneLabel: 'Телефон / WhatsApp',
+      phoneLabel: 'Телефон / WhatsApp / Viber (незадолжително)',
       phonePlaceholder: '+389 7... или меѓународен формат',
       messageLabel: 'Порака и прашања',
       messagePlaceholder: 'Наведете посакуван месец или период, флексибилност со датуми и прашања за сместувањето...',
@@ -845,13 +852,12 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
         property: 'Ве молиме изберете резиденција.',
         name: 'Внесете име и презиме (најмалку 2 знаци).',
         email: 'Внесете валидна адреса на е-пошта.',
-        phone: 'Внесете валиден телефонски број или WhatsApp.',
+        phone: 'Внесете валиден телефонски број, WhatsApp или Viber.',
         message: 'Напишете кратка порака (најмалку 10 знаци).',
         dates: 'Датумот на заминување треба да биде по датумот на пристигнување.',
       },
       ownerBoxTitle: 'Личен одговор од сопственикот',
       ownerBoxBody: 'Без посредници, провизии на платформи и автоматски одговори — на секоја порака сопственикот одговара лично.',
-      ownerBoxHost: 'Самостојна страница apartments.mesthanefs.gr',
     },
     lightbox: {
       close: 'Затвори',

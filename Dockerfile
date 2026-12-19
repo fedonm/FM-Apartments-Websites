@@ -3,7 +3,7 @@
 FROM oven/bun:1 AS deps
 WORKDIR /app
 COPY package.json bun.lock* package-lock.json* ./
-RUN bun install
+RUN bun install --frozen-lockfile
 
 FROM oven/bun:1 AS builder
 WORKDIR /app
@@ -20,11 +20,12 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/server.ts ./server.ts
+COPY --chown=bun:bun --from=builder /app/package.json ./package.json
+COPY --chown=bun:bun --from=builder /app/node_modules ./node_modules
+COPY --chown=bun:bun --from=builder /app/dist ./dist
+COPY --chown=bun:bun --from=builder /app/public ./public
+COPY --chown=bun:bun --from=builder /app/server.ts ./server.ts
 
+USER bun
 EXPOSE 3000
 CMD ["bun", "run", "server.ts"]

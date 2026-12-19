@@ -41,8 +41,11 @@ export function TurnstileWidget({ siteKey, onTokenChange, resetSignal }: Turnsti
       return;
     }
 
+    let cancelled = false;
+    let scriptEl: HTMLScriptElement | null = null;
+
     const renderWidget = () => {
-      if (!containerRef.current || !window.turnstile || widgetIdRef.current) {
+      if (cancelled || !containerRef.current || !window.turnstile || widgetIdRef.current) {
         return;
       }
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
@@ -54,25 +57,34 @@ export function TurnstileWidget({ siteKey, onTokenChange, resetSignal }: Turnsti
       });
     };
 
+    const handleScriptError = () => {
+      if (!cancelled) {
+        onTokenChange('');
+      }
+    };
+
     if (window.turnstile) {
       renderWidget();
     } else {
-      let script = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
-      if (!script) {
-        script = document.createElement('script');
-        script.id = SCRIPT_ID;
-        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-        script.async = true;
-        script.defer = true;
-        document.head.appendChild(script);
+      scriptEl = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
+      if (!scriptEl) {
+        scriptEl = document.createElement('script');
+        scriptEl.id = SCRIPT_ID;
+        scriptEl.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        scriptEl.async = true;
+        scriptEl.defer = true;
+        document.head.appendChild(scriptEl);
       }
-      script.addEventListener('load', renderWidget);
-      return () => {
-        script?.removeEventListener('load', renderWidget);
-      };
+      scriptEl.addEventListener('load', renderWidget);
+      scriptEl.addEventListener('error', handleScriptError);
     }
 
     return () => {
+      cancelled = true;
+      if (scriptEl) {
+        scriptEl.removeEventListener('load', renderWidget);
+        scriptEl.removeEventListener('error', handleScriptError);
+      }
       if (widgetIdRef.current && window.turnstile) {
         try {
           window.turnstile.remove(widgetIdRef.current);

@@ -40,7 +40,13 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
   // Sync inquiry property dropdown whenever the active residence changes from header menu
   useEffect(() => {
     if (activePropertyId) {
-      setForm((prev) => ({ ...prev, propertyId: activePropertyId }));
+      const targetProp = PROPERTIES.find((p) => p.id === activePropertyId);
+      const maxAllowed = targetProp?.specs.maxGuests ?? 6;
+      setForm((prev) => {
+        const currentGuests = Number(prev.guests) || 2;
+        const clampedGuests = String(Math.min(Math.max(currentGuests, 1), maxAllowed));
+        return { ...prev, propertyId: activePropertyId, guests: clampedGuests };
+      });
       setStatus((prev) => (prev === 'success' ? 'idle' : prev));
       setErrors((prev) => ({ ...prev, propertyId: undefined }));
     }
@@ -63,26 +69,42 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
   }, []);
 
   const selectedProperty = PROPERTIES.find((p) => p.id === form.propertyId);
+  const maxGuestsForSelected = selectedProperty?.specs.maxGuests ?? 6;
+
+  const isValidIsoDate = (value: string): boolean => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [y, m, d] = value.split('-').map(Number);
+    if (y < 2024 || y > 2035 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+    const parsed = new Date(Date.UTC(y, m - 1, d));
+    return parsed.getUTCFullYear() === y && parsed.getUTCMonth() === m - 1 && parsed.getUTCDate() === d;
+  };
 
   const validate = (): boolean => {
     const nextErrors: Partial<Record<keyof InquiryFormData | 'turnstile', string>> = {};
 
-    if (!form.propertyId || !PROPERTIES.some((p) => p.id === form.propertyId)) {
+    if (!form.propertyId || !selectedProperty) {
       nextErrors.propertyId = t.inquiry.validation.property;
     }
-    if (form.fullName.trim().length < 2) {
+    if (form.fullName.trim().length < 2 || form.fullName.trim().length > 120) {
       nextErrors.fullName = t.inquiry.validation.name;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim())) {
+    const emailTrimmed = form.email.trim();
+    if (emailTrimmed.length > 180 || /\s/.test(emailTrimmed) || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailTrimmed)) {
       nextErrors.email = t.inquiry.validation.email;
     }
-    if (form.phone.trim().replace(/\D/g, '').length < 7) {
-      nextErrors.phone = t.inquiry.validation.phone;
+    const phoneTrimmed = form.phone.trim();
+    if (phoneTrimmed) {
+      const digits = phoneTrimmed.replace(/\D/g, '').length;
+      if (phoneTrimmed.length > 40 || !/^[+\d\s().-]+$/.test(phoneTrimmed) || digits < 7 || digits > 15) {
+        nextErrors.phone = t.inquiry.validation.phone;
+      }
     }
-    if (form.message.trim().length < 10) {
+    if (form.message.trim().length < 10 || form.message.trim().length > 2500) {
       nextErrors.message = t.inquiry.validation.message;
     }
-    if (form.checkIn && form.checkOut && form.checkOut <= form.checkIn) {
+    if ((form.checkIn && !isValidIsoDate(form.checkIn)) || (form.checkOut && !isValidIsoDate(form.checkOut))) {
+      nextErrors.checkOut = t.inquiry.validation.dates;
+    } else if (form.checkIn && form.checkOut && form.checkOut <= form.checkIn) {
       nextErrors.checkOut = t.inquiry.validation.dates;
     }
     if (TURNSTILE_SITE_KEY && !turnstileToken) {
@@ -106,7 +128,10 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
     try {
       const response = await fetch('/api/inquiry', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'fetch',
+        },
         body: JSON.stringify({
           ...form,
           language,
@@ -144,63 +169,60 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
   };
 
   const inputBase =
-    'w-full px-3.5 py-2.5 text-sm bg-[#FFFFFF] dark:bg-[#0F1C2A] text-[#142536] dark:text-[#F2EFE9] border border-[#DDD7CB] dark:border-[#2A3F54] placeholder:text-[#8A949E] dark:placeholder:text-[#6E8296] focus:outline-none focus:border-[#142536] dark:focus:border-[#C8B79A] transition-colors';
+    'w-full px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm bg-[#FFFFFF] dark:bg-[#0F1C2A] text-[#142536] dark:text-[#F2EFE9] border border-[#DDD7CB] dark:border-[#2A3F54] placeholder:text-[#8A949E] dark:placeholder:text-[#6E8296] focus:outline-none focus:border-[#142536] dark:focus:border-[#C8B79A] transition-colors';
 
   return (
     <section
       id="inquire"
       className="bg-[#142536] dark:bg-[#09131D] text-[#F7F6F2] scroll-mt-20 transition-colors duration-200"
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-20 lg:py-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-20 lg:py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-start">
           {/* Left Editorial Column */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="lg:col-span-5 space-y-3 sm:space-y-6">
             <div>
-              <p className="text-xs font-medium uppercase tracking-[0.14em] text-[#C8B79A] mb-3">
+              <p className="text-[11px] sm:text-xs font-medium uppercase tracking-[0.14em] text-[#C8B79A] mb-2 sm:mb-3">
                 {t.inquiry.kicker}
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl text-[#F7F6F2] font-normal leading-[1.1] mb-4">
+              <h2 className="font-display text-2xl sm:text-4xl lg:text-5xl text-[#F7F6F2] font-normal leading-[1.1] mb-2.5 sm:mb-4">
                 {t.inquiry.title}
               </h2>
-              <p className="text-sm sm:text-base text-[#EAE5DC]/85 leading-relaxed">
+              <p className="text-[13px] sm:text-base text-[#EAE5DC]/85 leading-relaxed">
                 {t.inquiry.lead}
               </p>
             </div>
 
-            <div className="pt-6 space-y-3">
-              <h3 className="font-display text-2xl text-[#F7F6F2] font-normal">
+            <div className="pt-2 sm:pt-6 space-y-1.5 sm:space-y-3">
+              <h3 className="font-display text-lg sm:text-2xl text-[#F7F6F2] font-normal">
                 {t.inquiry.ownerBoxTitle}
               </h3>
-              <p className="text-sm text-[#EAE5DC]/80 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#EAE5DC]/80 leading-relaxed">
                 {t.inquiry.ownerBoxBody}
-              </p>
-              <p className="text-xs text-[#C8B79A] tracking-wide pt-1">
-                {t.inquiry.ownerBoxHost}
               </p>
             </div>
           </div>
 
           {/* Right Form Surface */}
-          <div className="lg:col-span-7 bg-[#FFFFFF] dark:bg-[#122130] text-[#142536] dark:text-[#F2EFE9] shadow-[0_18px_48px_rgba(0,0,0,0.22)] p-6 sm:p-10 transition-colors duration-200">
+          <div className="lg:col-span-7 bg-[#FFFFFF] dark:bg-[#122130] text-[#142536] dark:text-[#F2EFE9] shadow-[0_18px_48px_rgba(0,0,0,0.22)] p-4 sm:p-10 transition-colors duration-200">
             {status === 'success' ? (
-              <div className="py-10 text-center space-y-4">
-                <CheckCircle2 className="w-11 h-11 text-[#54664E] dark:text-[#95B08C] mx-auto" strokeWidth={1.5} />
-                <h3 className="font-display text-3xl text-[#142536] dark:text-[#F2EFE9] font-normal">
+              <div className="py-8 sm:py-10 text-center space-y-3 sm:space-y-4">
+                <CheckCircle2 className="w-10 h-10 sm:w-11 sm:h-11 text-[#54664E] dark:text-[#95B08C] mx-auto" strokeWidth={1.5} />
+                <h3 className="font-display text-2xl sm:text-3xl text-[#142536] dark:text-[#F2EFE9] font-normal">
                   {t.inquiry.successTitle}
                 </h3>
-                <p className="text-sm sm:text-base text-[#4A5866] dark:text-[#B6C0CA] max-w-md mx-auto leading-relaxed">
+                <p className="text-[13px] sm:text-base text-[#4A5866] dark:text-[#B6C0CA] max-w-md mx-auto leading-relaxed">
                   {t.inquiry.successBody}
                 </p>
                 <button
                   type="button"
                   onClick={() => setStatus('idle')}
-                  className="mt-4 px-5 py-2.5 text-sm font-medium border border-[#142536] dark:border-[#C8B79A] text-[#142536] dark:text-[#F2EFE9] hover:bg-[#142536] dark:hover:bg-[#C8B79A] hover:text-[#F7F6F2] dark:hover:text-[#0C1722] transition-colors cursor-pointer"
+                  className="mt-3 sm:mt-4 px-5 py-2.5 text-sm font-medium border border-[#142536] dark:border-[#C8B79A] text-[#142536] dark:text-[#F2EFE9] hover:bg-[#142536] dark:hover:bg-[#C8B79A] hover:text-[#F7F6F2] dark:hover:text-[#0C1722] transition-colors cursor-pointer"
                 >
                   {t.inquiry.sendAnother}
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="space-y-5">
+              <form onSubmit={handleSubmit} noValidate className="space-y-3.5 sm:space-y-5">
                 {/* Honeypot anti-bot field */}
                 <div aria-hidden="true" className="hidden">
                   <label htmlFor="inquiry-website">Website</label>
@@ -227,14 +249,21 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                     id="inquiry-property"
                     value={form.propertyId}
                     onChange={(e) => {
-                      setForm((prev) => ({ ...prev, propertyId: e.target.value }));
+                      const nextId = e.target.value;
+                      const nextProp = PROPERTIES.find((p) => p.id === nextId);
+                      const maxAllowed = nextProp?.specs.maxGuests ?? 6;
+                      setForm((prev) => ({
+                        ...prev,
+                        propertyId: nextId,
+                        guests: String(Math.min(Math.max(Number(prev.guests) || 2, 1), maxAllowed)),
+                      }));
                       setErrors((prev) => ({ ...prev, propertyId: undefined }));
                     }}
                     className={inputBase}
                   >
                     {PROPERTIES.map((prop) => (
                       <option key={prop.id} value={prop.id}>
-                        {prop.title[language]} — #{prop.spitogatosId}
+                        {prop.title[language]}
                       </option>
                     ))}
                   </select>
@@ -250,7 +279,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                 </div>
 
                 {/* Dates + Guests */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                   <div>
                     <label
                       htmlFor="inquiry-checkin"
@@ -304,7 +333,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                       onChange={(e) => setForm((prev) => ({ ...prev, guests: e.target.value }))}
                       className={inputBase}
                     >
-                      {[1, 2, 3, 4, 5, 6].map((n) => (
+                      {Array.from({ length: maxGuestsForSelected }, (_, i) => i + 1).map((n) => (
                         <option key={n} value={String(n)}>
                           {n} {n === 1 ? t.inquiry.guestOptionSingle : t.inquiry.guestOption}
                         </option>
@@ -312,7 +341,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                     </select>
                   </div>
                 </div>
-                <p className="text-xs text-[#6C7884] dark:text-[#93A4B5] -mt-3">{t.inquiry.datesHint}</p>
+                <p className="text-[11px] sm:text-xs text-[#6C7884] dark:text-[#93A4B5] -mt-2 sm:-mt-3">{t.inquiry.datesHint}</p>
 
                 {/* Full Name */}
                 <div>
@@ -342,7 +371,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                 </div>
 
                 {/* Email & Phone */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div>
                     <label
                       htmlFor="inquiry-email"
@@ -370,14 +399,13 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                   <div>
                     <label
                       htmlFor="inquiry-phone"
-                      className="block text-xs font-semibold uppercase tracking-wider text-[#4A5866] dark:text-[#B6C0CA] mb-1.5"
+                      className="block text-xs font-medium uppercase tracking-wider text-[#7A8590] dark:text-[#7E90A2] mb-1.5"
                     >
-                      {t.inquiry.phoneLabel} *
+                      {t.inquiry.phoneLabel}
                     </label>
                     <input
                       id="inquiry-phone"
                       type="tel"
-                      required
                       maxLength={40}
                       placeholder={t.inquiry.phonePlaceholder}
                       value={form.phone}
@@ -385,7 +413,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                         setForm((prev) => ({ ...prev, phone: e.target.value }));
                         setErrors((prev) => ({ ...prev, phone: undefined }));
                       }}
-                      className={inputBase}
+                      className="w-full px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm bg-[#F7F6F2]/75 dark:bg-[#0D1824] text-[#4A5866] dark:text-[#A3B2C1] border border-[#E4DFD5] dark:border-[#213345] placeholder:text-[#9AA3AC] dark:placeholder:text-[#5F7386] focus:outline-none focus:bg-[#FFFFFF] dark:focus:bg-[#0F1C2A] focus:text-[#142536] dark:focus:text-[#F2EFE9] focus:border-[#142536] dark:focus:border-[#C8B79A] transition-colors"
                     />
                     {errors.phone && (
                       <p className="mt-1 text-xs text-red-700 dark:text-red-400">{errors.phone}</p>
@@ -403,7 +431,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                   </label>
                   <textarea
                     id="inquiry-message"
-                    rows={4}
+                    rows={3}
                     required
                     maxLength={2500}
                     placeholder={t.inquiry.messagePlaceholder}
@@ -445,7 +473,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                 <button
                   type="submit"
                   disabled={status === 'submitting'}
-                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-medium bg-[#142536] dark:bg-[#C8B79A] text-[#F7F6F2] dark:text-[#0C1722] hover:bg-[#263B50] dark:hover:bg-[#D8C9AF] disabled:opacity-65 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 sm:px-6 sm:py-3.5 text-sm font-medium bg-[#142536] dark:bg-[#C8B79A] text-[#F7F6F2] dark:text-[#0C1722] hover:bg-[#263B50] dark:hover:bg-[#D8C9AF] disabled:opacity-65 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   {status === 'submitting' ? (
                     <>
