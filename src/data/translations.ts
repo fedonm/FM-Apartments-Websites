@@ -15,7 +15,6 @@ export interface TranslationDictionary {
   hero: {
     kicker: string;
     headline: string;
-    lead: string;
     ctaPrimary: string;
     ctaSecondary: string;
   };
@@ -140,8 +139,8 @@ export interface TranslationDictionary {
 
 export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
   en: {
-    brandFull: 'Mesthanefs Halkidiki Residences',
-    pageTitle: 'Mesthanefs Halkidiki Residences | Hanioti Vacation Rentals',
+    brandFull: 'Mesthanefs Residences',
+    pageTitle: 'Hanioti Residences',
     nav: {
       residenceMenuLabel: 'Residences',
       toggleTheme: 'Toggle night mode',
@@ -153,8 +152,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
     hero: {
       kicker: 'Hanioti, Halkidiki · Greece',
-      headline: 'Coastal Greek residences for unhurried summer stays',
-      lead: 'Two thoughtfully renovated seafront apartments and a garden maisonette along the calm Aegean shores of Hanioti—available exclusively through direct owner inquiry.',
+      headline: 'Slow summers by the sea',
       ctaPrimary: 'Explore Residence',
       ctaSecondary: 'Send Inquiry',
     },
@@ -253,7 +251,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       submit: 'Send Direct Inquiry',
       submitting: 'Sending Inquiry...',
       successTitle: 'Inquiry received',
-      successBody: 'Thank you for writing to Mesthanefs Halkidiki Residences. Your message has been sent directly to the owner, who will reply to your email shortly.',
+      successBody: 'Thank you for writing to Mesthanefs Residences. Your message has been sent directly to the owner, who will reply to your email shortly.',
       sendAnother: 'Send another inquiry',
       errorGeneric: 'We could not send your inquiry right now. Please try again in a moment.',
       errorRateLimit: 'Too many inquiries were sent from this network recently. Please wait 15 minutes and try again.',
@@ -276,7 +274,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       of: 'of',
     },
     footer: {
-      copyright: 'Mesthanefs Halkidiki Residences. All rights reserved.',
+      copyright: 'Mesthanefs Residences. All rights reserved.',
       location: 'Hanioti, Halkidiki, Greece',
       properties: 'Residence',
       locationLink: 'Hanioti',
@@ -285,8 +283,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
   },
   el: {
-    brandFull: 'Mesthanefs Halkidiki Residences',
-    pageTitle: 'Mesthanefs Halkidiki Residences | Διαμονή στη Χανιώτη',
+    brandFull: 'Mesthanefs Residences',
+    pageTitle: 'Hanioti Residences',
     nav: {
       residenceMenuLabel: 'Κατοικίες',
       toggleTheme: 'Εναλλαγή νυχτερινής λειτουργίας',
@@ -298,8 +296,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
     hero: {
       kicker: 'Χανιώτη, Χαλκιδική · Ελλάδα',
-      headline: 'Παραθαλάσσιες κατοικίες για ήρεμες καλοκαιρινές διαμονές',
-      lead: 'Δύο προσεγμένα ανακαινισμένα διαμερίσματα μπροστά στη θάλασσα και μία διώροφη μεζονέτα με κήπο στη Χανιώτη—διαθέσιμα αποκλειστικά μέσω άμεσης επικοινωνίας με τον ιδιοκτήτη.',
+      headline: 'Ήρεμα καλοκαίρια πλάι στη θάλασσα',
       ctaPrimary: 'Δείτε την Κατοικία',
       ctaSecondary: 'Αποστολή Αιτήματος',
     },
@@ -398,7 +395,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       submit: 'Αποστολή Αιτήματος',
       submitting: 'Αποστολή...',
       successTitle: 'Το αίτημα καταχωρήθηκε',
-      successBody: 'Ευχαριστούμε που επικοινωνήσατε με το Mesthanefs Halkidiki Residences. Το μήνυμά σας στάλθηκε απευθείας στον ιδιοκτήτη, ο οποίος θα σας απαντήσει σύντομα.',
+      successBody: 'Ευχαριστούμε που επικοινωνήσατε με το Mesthanefs Residences. Το μήνυμά σας στάλθηκε απευθείας στον ιδιοκτήτη, ο οποίος θα σας απαντήσει σύντομα.',
       sendAnother: 'Αποστολή νέου αιτήματος',
       errorGeneric: 'Δεν ήταν δυνατή η αποστολή αυτή τη στιγμή. Παρακαλούμε δοκιμάστε ξανά σε λίγο.',
       errorRateLimit: 'Έχουν σταλεί πολλά αιτήματα πρόσφατα από το δίκτυό σας. Παρακαλούμε περιμένετε 15 λεπτά και δοκιμάστε ξανά.',
@@ -421,7 +418,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       of: 'από',
     },
     footer: {
-      copyright: 'Mesthanefs Halkidiki Residences. Με επιφύλαξη παντός δικαιώματος.',
+      copyright: 'Mesthanefs Residences. Με επιφύλαξη παντός δικαιώματος.',
       location: 'Χανιώτη, Χαλκιδική, Ελλάδα',
       properties: 'Κατοικία',
       locationLink: 'Χανιώτη',
@@ -430,8 +427,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
   },
   ru: {
-    brandFull: 'Mesthanefs Halkidiki Residences',
-    pageTitle: 'Mesthanefs Halkidiki Residences | Аренда в Ханьоти',
+    brandFull: 'Mesthanefs Residences',
+    pageTitle: 'Hanioti Residences',
     nav: {
       residenceMenuLabel: 'Резиденции',
       toggleTheme: 'Переключить ночной режим',
@@ -443,8 +440,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
     hero: {
       kicker: 'Ханьоти, Халкидики · Греция',
-      headline: 'Прибрежные резиденции в Греции для спокойного летнего отдыха',
-      lead: 'Два обновленных апартамента на первой линии моря и двухуровневый мезонет с садом в Ханьоти — напрямую от владельца по индивидуальному запросу.',
+      headline: 'Спокойное лето у самого моря',
       ctaPrimary: 'Смотреть резиденцию',
       ctaSecondary: 'Отправить запрос',
     },
@@ -544,7 +540,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       submit: 'Отправить запрос',
       submitting: 'Отправка...',
       successTitle: 'Запрос отправлен',
-      successBody: 'Спасибо за обращение в Mesthanefs Halkidiki Residences. Ваше сообщение передано напрямую владельцу, который скоро ответит вам на почту.',
+      successBody: 'Спасибо за обращение в Mesthanefs Residences. Ваше сообщение передано напрямую владельцу, который скоро ответит вам на почту.',
       sendAnother: 'Отправить еще один запрос',
       errorGeneric: 'Не удалось отправить запрос прямо сейчас. Пожалуйста, попробуйте чуть позже.',
       errorRateLimit: 'С вашей сети недавно отправлено слишком много запросов. Подождите 15 минут и повторите попытку.',
@@ -567,7 +563,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       of: 'из',
     },
     footer: {
-      copyright: 'Mesthanefs Halkidiki Residences. Все права защищены.',
+      copyright: 'Mesthanefs Residences. Все права защищены.',
       location: 'Ханьоти, Халкидики, Греция',
       properties: 'Резиденция',
       locationLink: 'Ханьоти',
@@ -576,8 +572,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
   },
   sr: {
-    brandFull: 'Mesthanefs Halkidiki Residences',
-    pageTitle: 'Mesthanefs Halkidiki Residences | Смештај у Ханиотију',
+    brandFull: 'Mesthanefs Residences',
+    pageTitle: 'Hanioti Residences',
     nav: {
       residenceMenuLabel: 'Резиденције',
       toggleTheme: 'Укључи/искључи ноћни режим',
@@ -589,8 +585,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
     hero: {
       kicker: 'Ханиоти, Халкидики · Грчка',
-      headline: 'Приморске резиденције у Грчкој за миран летњи одмор',
-      lead: 'Два пажљиво реновирана апартмана на самој обали и двоспратна мезонета са баштом у Ханиотију — доступни искључиво путем директног упита власнику.',
+      headline: 'Мирно лето поред самог мора',
       ctaPrimary: 'Погледајте резиденцију',
       ctaSecondary: 'Пошаљите упит',
     },
@@ -690,7 +685,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       submit: 'Пошаљите директан упит',
       submitting: 'Слање...',
       successTitle: 'Упит је примљен',
-      successBody: 'Хвала што сте контактирали Mesthanefs Halkidiki Residences. Ваша порука је послата директно власнику, који ће вам ускоро одговорити на е-пошту.',
+      successBody: 'Хвала што сте контактирали Mesthanefs Residences. Ваша порука је послата директно власнику, који ће вам ускоро одговорити на е-пошту.',
       sendAnother: 'Пошаљите нови упит',
       errorGeneric: 'Тренутно није могуће послати упит. Покушајте поново за кратко.',
       errorRateLimit: 'Са ваше мреже је недавно послато превише упита. Сачекајте 15 минута и покушајте поново.',
@@ -713,7 +708,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       of: 'од',
     },
     footer: {
-      copyright: 'Mesthanefs Halkidiki Residences. Сва права задржана.',
+      copyright: 'Mesthanefs Residences. Сва права задржана.',
       location: 'Ханиоти, Халкидики, Грчка',
       properties: 'Резиденција',
       locationLink: 'Ханиоти',
@@ -722,8 +717,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
   },
   mk: {
-    brandFull: 'Mesthanefs Halkidiki Residences',
-    pageTitle: 'Mesthanefs Halkidiki Residences | Сместување во Ханиоти',
+    brandFull: 'Mesthanefs Residences',
+    pageTitle: 'Hanioti Residences',
     nav: {
       residenceMenuLabel: 'Резиденции',
       toggleTheme: 'Вклучи/исклучи ноќен режим',
@@ -735,8 +730,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     },
     hero: {
       kicker: 'Ханиоти, Халкидики · Грција',
-      headline: 'Крајбрежни резиденции во Грција за мирен летен престој',
-      lead: 'Два внимателно реновирани апартмани покрај самото море и двокатна мезонета со градина во Ханиоти — достапни исклучиво преку директно барање до сопственикот.',
+      headline: 'Мирно лето покрај самото море',
       ctaPrimary: 'Погледнете ја резиденцијата',
       ctaSecondary: 'Испратете барање',
     },
@@ -835,7 +829,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       submit: 'Испрати директно барање',
       submitting: 'Се испраќа...',
       successTitle: 'Барањето е примено',
-      successBody: 'Ви благодариме што се обративте до Mesthanefs Halkidiki Residences. Вашата порака е испратена директно до сопственикот, кој наскоро ќе ви одговори.',
+      successBody: 'Ви благодариме што се обративте до Mesthanefs Residences. Вашата порака е испратена директно до сопственикот, кој наскоро ќе ви одговори.',
       sendAnother: 'Испрати ново барање',
       errorGeneric: 'Во моментов не можевме да го испратиме барањето. Обидете се повторно за кратко.',
       errorRateLimit: 'Неодамна беа испратени премногу барања од вашата мрежа. Почекајте 15 минути и обидете се повторно.',
@@ -858,7 +852,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       of: 'од',
     },
     footer: {
-      copyright: 'Mesthanefs Halkidiki Residences. Сите права се задржани.',
+      copyright: 'Mesthanefs Residences. Сите права се задржани.',
       location: 'Ханиоти, Халкидики, Грција',
       properties: 'Резиденција',
       locationLink: 'Ханиоти',

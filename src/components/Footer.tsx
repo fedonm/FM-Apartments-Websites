@@ -50,7 +50,7 @@ export function Footer() {
         </nav>
 
         <div className="text-xs text-[#EAE5DC]/55 md:text-right">
-          <p>© {new Date().getFullYear()} {t.footer.copyright}</p>
+          <p>© 2027 {t.footer.copyright}</p>
         </div>
       </div>
     </footer>

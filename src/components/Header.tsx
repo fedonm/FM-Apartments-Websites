@@ -23,10 +23,12 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [residenceMenuOpen, setResidenceMenuOpen] = useState(false);
-  const [shifts, setShifts] = useState({ navX: 0, rightX: 0 });
+  const [shifts, setShifts] = useState({ navX: 0, rightX: 0, flagsToMenuX: 180 });
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const residenceDropdownRef = useRef<HTMLDivElement | null>(null);
+  const mobileFlagsRef = useRef<HTMLDivElement | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const rightRef = useRef<HTMLDivElement | null>(null);
 
@@ -50,19 +52,31 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
       const totalGroupWidth = navWidth + gap + rightWidth;
       const groupStart = centerX - totalGroupWidth / 2;
 
-      setShifts({
+      setShifts((prev) => ({
+        ...prev,
         navX: groupStart - navLeft,
         rightX: groupStart + navWidth + gap - rightLeft,
-      });
+      }));
     } else if (viewportWidth >= 768) {
       // Tablet: center the language flags + theme + menu cleanly while left title is hidden
-      setShifts({
+      setShifts((prev) => ({
+        ...prev,
         navX: 0,
         rightX: centerX - rightWidth / 2 - rightLeft,
-      });
+      }));
     } else {
-      // Phone: keep compact right controls anchored comfortably in the top-right corner
-      setShifts({ navX: 0, rightX: 0 });
+      // Phone: anchor right controls in top-right and measure glide distance from flags to menu icon
+      const mobileFlags = mobileFlagsRef.current;
+      const menuBtn = menuButtonRef.current;
+      let flagsToMenuX = 180;
+
+      if (mobileFlags && menuBtn && mobileFlags.offsetWidth > 0) {
+        const flagsCenterX = mobileFlags.offsetLeft + mobileFlags.offsetWidth / 2;
+        const menuCenterX = rightLeft + menuBtn.offsetLeft + menuBtn.offsetWidth / 2;
+        flagsToMenuX = menuCenterX - flagsCenterX;
+      }
+
+      setShifts({ navX: 0, rightX: 0, flagsToMenuX });
     }
   }, []);
 
@@ -86,6 +100,7 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
     observer.observe(container);
     if (navRef.current) observer.observe(navRef.current);
     if (rightRef.current) observer.observe(rightRef.current);
+    if (mobileFlagsRef.current) observer.observe(mobileFlagsRef.current);
     window.addEventListener('resize', measureShifts, { passive: true });
 
     return () => {
@@ -131,8 +146,16 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
   const activeResidenceName = activeProperty.navLabel[language];
 
   const p = mobileOpen ? 1 : scrollProgress;
-  const overHero = p < 0.45 && !mobileOpen;
-  const titleVisible = p > 0.05;
+  const overHero = p < 0.35 && !mobileOpen;
+
+  // Phone-only flag strip glides into the three-line menu before the residence name settles in
+  const mobileFlagsProgress = mobileOpen ? 1 : smoothstep(p / 0.62);
+  const mobileFlagsOpacity = mobileOpen ? 0 : 1 - smoothstep((mobileFlagsProgress - 0.25) / 0.75);
+  const mobileFlagsScale = 1 - mobileFlagsProgress * 0.65;
+  const mobileFlagsInteractive = !mobileOpen && mobileFlagsProgress < 0.35;
+
+  const titleProgress = mobileOpen ? 1 : smoothstep((p - 0.24) / 0.68);
+  const titleVisible = titleProgress > 0.04;
 
   // Close left residence dropdown if user scrolls back to top, clicks outside, or presses Escape
   useEffect(() => {
@@ -175,23 +198,64 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-40 transition-[background-color,color,box-shadow] duration-300 ${
+      className={`fixed top-0 inset-x-0 z-40 transition-[background-color,backdrop-filter,color,box-shadow] duration-300 ease-out ${
         overHero
-          ? 'bg-gradient-to-b from-[#0C1722]/28 via-[#0C1722]/16 to-[#0C1722]/6 backdrop-blur-md backdrop-saturate-150 shadow-[inset_0_-1px_0_rgba(255,255,255,0.14),0_6px_24px_rgba(12,23,34,0.08)] text-[#F7F6F2]'
-          : 'bg-[#F7F6F2]/72 dark:bg-[#0C1722]/72 backdrop-blur-xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),inset_0_-1px_0_rgba(20,37,54,0.06),0_10px_30px_rgba(20,37,54,0.08)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.09),inset_0_-1px_0_rgba(0,0,0,0.32),0_12px_32px_rgba(0,0,0,0.36)] text-[#142536] dark:text-[#F2EFE9]'
+          ? 'bg-transparent backdrop-blur-[0px] backdrop-saturate-100 shadow-none lg:bg-gradient-to-b lg:from-[#0C1722]/28 lg:via-[#0C1722]/16 lg:to-[#0C1722]/6 lg:backdrop-blur-md lg:backdrop-saturate-150 lg:shadow-[inset_0_-1px_0_rgba(255,255,255,0.14),0_6px_24px_rgba(12,23,34,0.08)] text-[#F7F6F2]'
+          : 'bg-[#F7F6F2]/70 dark:bg-[#0C1722]/70 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),inset_0_-1px_0_rgba(20,37,54,0.08),0_10px_30px_rgba(20,37,54,0.10)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),inset_0_-1px_0_rgba(0,0,0,0.36),0_12px_32px_rgba(0,0,0,0.38)] text-[#142536] dark:text-[#F2EFE9]'
       }`}
     >
       <div
         ref={containerRef}
         className="relative max-w-7xl mx-auto px-4 sm:px-8 h-14 sm:h-16 lg:h-[72px] flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-3 sm:gap-5 lg:gap-8"
       >
-        {/* Zone 1: Hidden in first sector; smoothly appears once scrolling into residencies */}
+        {/* Phone-only opening flag strip: glides smoothly into the three-line menu on scroll */}
+        <div
+          ref={mobileFlagsRef}
+          role="group"
+          aria-label="Language switcher"
+          aria-hidden={!mobileFlagsInteractive}
+          style={{
+            opacity: mobileFlagsOpacity,
+            transform: `translate3d(${(mobileFlagsProgress * shifts.flagsToMenuX).toFixed(2)}px, -50%, 0) scale(${mobileFlagsScale.toFixed(3)})`,
+          }}
+          className={`md:hidden absolute left-4 top-1/2 flex items-center gap-1 will-change-[transform,opacity] ${
+            mobileFlagsInteractive ? '' : 'pointer-events-none select-none'
+          }`}
+        >
+          {LANGUAGES.map((lang) => {
+            const active = language === lang;
+            const meta = LANGUAGE_META[lang];
+            return (
+              <button
+                key={lang}
+                type="button"
+                tabIndex={mobileFlagsInteractive ? undefined : -1}
+                onClick={() => setLanguage(lang)}
+                aria-label={meta.nativeName}
+                aria-pressed={active}
+                title={meta.nativeName}
+                className={`p-1.5 rounded-[4px] transition-all touch-manipulation active:scale-90 cursor-pointer shrink-0 ${
+                  active
+                    ? 'ring-1 ring-[#FFFFFF] bg-[#0C1722]/25 opacity-100 scale-105'
+                    : 'opacity-75 hover:opacity-100'
+                }`}
+              >
+                <FlagIcon
+                  lang={lang}
+                  className="w-[18px] h-[12px] block rounded-[1px] overflow-hidden shadow-[0_1px_4px_rgba(12,23,34,0.45)]"
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Zone 1: Hidden over hero; smoothly appears inside the liquid glass bar when scrolling */}
         <div
           ref={residenceDropdownRef}
           aria-hidden={!titleVisible}
           style={{
-            opacity: p,
-            transform: `translate3d(${((1 - p) * -14).toFixed(2)}px, 0, 0)`,
+            opacity: titleProgress,
+            transform: `translate3d(${((1 - titleProgress) * -14).toFixed(2)}px, 0, 0)`,
           }}
           className={`relative justify-self-start min-w-0 will-change-[transform,opacity] ${
             titleVisible ? '' : 'pointer-events-none select-none'
@@ -362,9 +426,9 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
             onClick={toggleTheme}
             aria-label={t.nav.toggleTheme}
             title={isDark ? t.nav.lightMode : t.nav.darkMode}
-            className={`p-2 rounded-full transition-colors cursor-pointer shrink-0 ${
+            className={`p-2 rounded-full transition-colors touch-manipulation active:scale-95 cursor-pointer shrink-0 ${
               overHero
-                ? 'text-[#F7F6F2] hover:bg-[#FFFFFF]/15'
+                ? 'text-[#F7F6F2] drop-shadow-[0_1px_5px_rgba(12,23,34,0.55)] lg:drop-shadow-none hover:bg-[#FFFFFF]/15'
                 : 'text-[#142536] dark:text-[#F2EFE9] hover:bg-[#142536]/8 dark:hover:bg-[#FFFFFF]/10'
             }`}
           >
@@ -372,6 +436,7 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
           </button>
 
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => {
               setResidenceMenuOpen(false);
@@ -379,9 +444,9 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
             }}
             aria-label={mobileOpen ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={mobileOpen}
-            className={`lg:hidden p-2 rounded-full transition-colors cursor-pointer shrink-0 ${
+            className={`lg:hidden p-2 rounded-full transition-colors touch-manipulation active:scale-95 cursor-pointer shrink-0 ${
               overHero
-                ? 'text-[#F7F6F2] hover:bg-[#FFFFFF]/15'
+                ? 'text-[#F7F6F2] drop-shadow-[0_1px_5px_rgba(12,23,34,0.55)] hover:bg-[#FFFFFF]/15'
                 : 'text-[#142536] dark:text-[#F2EFE9] hover:bg-[#142536]/8 dark:hover:bg-[#FFFFFF]/10'
             }`}
           >

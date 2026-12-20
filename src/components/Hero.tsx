@@ -41,37 +41,30 @@ export function Hero({ activeResidenceName, onExplore, onInquire }: HeroProps) {
       />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-24 pb-16 sm:pt-36 sm:pb-24 lg:pb-28">
-        <div className="max-w-3xl">
-          <p className="text-[11px] sm:text-xs font-semibold tracking-[0.16em] uppercase text-[#FFFFFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)] mb-2 sm:mb-3.5">
+        <div className="max-w-[82%] sm:max-w-3xl">
+          <p className="text-[9px] sm:text-xs font-semibold tracking-[0.16em] uppercase text-[#FFFFFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)] mb-1.5 sm:mb-3.5">
             {t.hero.kicker}
           </p>
 
-          <h1
-            className="font-display text-[#FFFFFF] font-normal leading-[1.08] sm:leading-[1.06] tracking-tight drop-shadow-[0_2px_16px_rgba(12,23,34,0.55)] mb-3 sm:mb-4"
-            style={{ fontSize: 'clamp(1.75rem, 4.6vw, 4.1rem)' }}
-          >
+          <h1 className="font-display text-[#FFFFFF] font-normal text-[1.64rem] sm:text-[clamp(2rem,5.1vw,4.35rem)] leading-[1.06] sm:leading-[1.04] tracking-tight drop-shadow-[0_2px_16px_rgba(12,23,34,0.55)] mb-4 sm:mb-7">
             {t.hero.headline}
           </h1>
 
-          <p className="text-sm sm:text-[17px] text-[#F4F1EA] leading-snug sm:leading-relaxed max-w-2xl drop-shadow-[0_1px_8px_rgba(12,23,34,0.55)] mb-5 sm:mb-7">
-            {t.hero.lead}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-4">
             <button
               type="button"
               onClick={onExplore}
-              className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3.5 text-xs sm:text-sm font-medium bg-[#F7F6F2] text-[#142536] hover:bg-[#EAE5DC] shadow-[0_6px_20px_rgba(12,23,34,0.28)] transition-colors cursor-pointer text-left sm:whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-6 sm:py-3.5 text-[9.5px] sm:text-sm font-medium bg-[#F7F6F2] text-[#142536] hover:bg-[#EAE5DC] shadow-[0_6px_20px_rgba(12,23,34,0.28)] transition-colors cursor-pointer text-left sm:whitespace-nowrap shrink-0"
             >
               <span>
                 {t.hero.ctaPrimary}: {activeResidenceName}
               </span>
-              <ArrowDownRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" strokeWidth={1.75} />
+              <ArrowDownRight className="w-[11px] h-[11px] sm:w-4 sm:h-4 shrink-0" strokeWidth={1.75} />
             </button>
             <button
               type="button"
               onClick={onInquire}
-              className="inline-flex items-center px-4 py-2.5 sm:px-6 sm:py-3.5 text-xs sm:text-sm font-medium text-[#FFFFFF] bg-[#0C1722]/40 backdrop-blur-sm border border-[#F7F6F2]/65 hover:bg-[#F7F6F2]/18 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center px-3 py-2 sm:px-6 sm:py-3.5 text-[9.5px] sm:text-sm font-medium text-[#FFFFFF] bg-[#0C1722]/40 backdrop-blur-sm border border-[#F7F6F2]/65 hover:bg-[#F7F6F2]/18 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               {t.hero.ctaSecondary}
             </button>
