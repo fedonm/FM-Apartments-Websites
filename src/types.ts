@@ -1,6 +1,8 @@
 import {
   SUPPORTED_LANGUAGES,
+  type GalleryCategoryFilter,
   type ResidenceId,
+  type RoomCategory,
   type SupportedLanguage,
 } from './shared/catalog';
 
@@ -10,14 +12,14 @@ export const LANGUAGES: readonly Language[] = SUPPORTED_LANGUAGES;
 
 export type PropertyTab = 'overview' | 'gallery' | 'amenities' | 'location' | 'inquire';
 
-export type GalleryCategory = 'all' | 'living' | 'bedrooms' | 'balcony' | 'exterior';
+export type GalleryCategory = GalleryCategoryFilter;
 
 export type LocalizedText = Record<Language, string>;
 
 export interface GalleryImage {
   id: string;
   src: string;
-  category: Exclude<GalleryCategory, 'all'>;
+  category: RoomCategory;
   caption: LocalizedText;
   alt: LocalizedText;
 }

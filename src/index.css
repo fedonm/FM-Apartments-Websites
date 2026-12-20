@@ -52,3 +52,129 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes photoCrossfade {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideNext {
+  from {
+    opacity: 0.45;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slidePrev {
+  from {
+    opacity: 0.45;
+    transform: translate3d(-18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes loadingBarCycle {
+  0% {
+    transform: translate3d(-115%, 0, 0) scaleX(0.45);
+  }
+  50% {
+    transform: translate3d(30%, 0, 0) scaleX(0.85);
+  }
+  100% {
+    transform: translate3d(185%, 0, 0) scaleX(0.45);
+  }
+}
+
+.animate-panel-enter {
+  animation: panelEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-photo-swap {
+  animation: photoCrossfade 220ms ease-out both;
+}
+
+.animate-slide-next {
+  animation: slideNext 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-prev {
+  animation: slidePrev 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-modal-fade {
+  animation: modalFadeIn 200ms ease-out both;
+}
+
+.animate-loading-bar {
+  animation: loadingBarCycle 1.3s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-panel-enter,
+  .animate-photo-swap,
+  .animate-slide-next,
+  .animate-slide-prev,
+  .animate-modal-fade,
+  .animate-loading-bar {
+    animation: none !important;
+  }
+}
+
+.hero-bottom-fade {
+  background: linear-gradient(
+    to bottom,
+    rgba(247, 246, 242, 0) 0%,
+    rgba(247, 246, 242, 0.06) 32%,
+    rgba(247, 246, 242, 0.26) 55%,
+    rgba(247, 246, 242, 0.64) 76%,
+    rgba(247, 246, 242, 0.92) 92%,
+    #F7F6F2 100%
+  );
+}
+
+html.dark .hero-bottom-fade {
+  background: linear-gradient(
+    to bottom,
+    rgba(12, 23, 34, 0) 0%,
+    rgba(12, 23, 34, 0.06) 32%,
+    rgba(12, 23, 34, 0.26) 55%,
+    rgba(12, 23, 34, 0.64) 76%,
+    rgba(12, 23, 34, 0.92) 92%,
+    #0C1722 100%
+  );
+}

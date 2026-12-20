@@ -13,37 +13,47 @@ export function Hero({ activeResidenceName, onExplore, onInquire }: HeroProps) {
 
   return (
     <section
-      id="top"
-      className="relative w-full min-h-[58svh] sm:min-h-[82vh] lg:min-h-[88vh] flex items-end overflow-hidden bg-[#142536]"
+      id="hero"
+      className="relative w-full min-h-[62svh] sm:min-h-[84vh] lg:min-h-[90vh] flex items-end overflow-hidden bg-[#F7F6F2] dark:bg-[#0C1722] transition-colors duration-200"
     >
       <ResilientImage
         src="/images/hero/hero.webp"
-        alt="Aegean Sea terrace in Hanioti, Halkidiki"
+        alt="Coastal garden walkway, palm trees, sandy beach, and Toroneos Gulf in Hanioti, Halkidiki"
         loading="eager"
-        className="absolute inset-0 w-full h-full object-cover object-center"
+        containerClassName="absolute inset-0 w-full h-full overflow-hidden"
+        className="w-full h-full object-cover object-[center_40%]"
         fallbackLabel="Hanioti, Halkidiki"
       />
 
-      {/* Seamless top + bottom contrast scrim unifying hero photography with the transparent header */}
+      {/* Subtle top header scrim + localized radial backdrop behind the white hero typography */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-[#0C1722]/55 via-[#0C1722]/15 to-[#0C1722]/85"
+        className="absolute inset-x-0 top-0 h-32 sm:h-40 bg-gradient-to-b from-[#0C1722]/45 to-transparent pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_78%_56%_at_18%_68%,rgba(12,23,34,0.72)_0%,rgba(12,23,34,0.34)_48%,transparent_78%)] pointer-events-none"
+      />
+      {/* Seamless multi-stop bottom-edge fade into the next section */}
+      <div
+        aria-hidden="true"
+        className="hero-bottom-fade absolute inset-x-0 bottom-0 h-24 sm:h-30 lg:h-36 pointer-events-none"
       />
 
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-20 pb-8 sm:pt-32 sm:pb-16 lg:pb-20">
+      <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-24 pb-16 sm:pt-36 sm:pb-24 lg:pb-28">
         <div className="max-w-3xl">
-          <p className="text-[11px] sm:text-sm font-medium tracking-[0.14em] uppercase text-[#EAE5DC]/90 mb-2 sm:mb-4">
+          <p className="text-[11px] sm:text-xs font-semibold tracking-[0.16em] uppercase text-[#FFFFFF] drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)] mb-2 sm:mb-3.5">
             {t.hero.kicker}
           </p>
 
           <h1
-            className="font-display text-[#F7F6F2] font-normal leading-[1.08] sm:leading-[1.06] tracking-tight mb-3 sm:mb-5"
-            style={{ fontSize: 'clamp(1.75rem, 4.8vw, 4.25rem)' }}
+            className="font-display text-[#FFFFFF] font-normal leading-[1.08] sm:leading-[1.06] tracking-tight drop-shadow-[0_2px_16px_rgba(12,23,34,0.55)] mb-3 sm:mb-4"
+            style={{ fontSize: 'clamp(1.75rem, 4.6vw, 4.1rem)' }}
           >
             {t.hero.headline}
           </h1>
 
-          <p className="text-sm sm:text-lg text-[#EAE5DC]/90 leading-snug sm:leading-relaxed max-w-2xl mb-5 sm:mb-8">
+          <p className="text-sm sm:text-[17px] text-[#F4F1EA] leading-snug sm:leading-relaxed max-w-2xl drop-shadow-[0_1px_8px_rgba(12,23,34,0.55)] mb-5 sm:mb-7">
             {t.hero.lead}
           </p>
 
@@ -51,7 +61,7 @@ export function Hero({ activeResidenceName, onExplore, onInquire }: HeroProps) {
             <button
               type="button"
               onClick={onExplore}
-              className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3.5 text-xs sm:text-sm font-medium bg-[#F7F6F2] text-[#142536] hover:bg-[#EAE5DC] transition-colors cursor-pointer text-left sm:whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3.5 text-xs sm:text-sm font-medium bg-[#F7F6F2] text-[#142536] hover:bg-[#EAE5DC] shadow-[0_6px_20px_rgba(12,23,34,0.28)] transition-colors cursor-pointer text-left sm:whitespace-nowrap shrink-0"
             >
               <span>
                 {t.hero.ctaPrimary}: {activeResidenceName}
@@ -61,7 +71,7 @@ export function Hero({ activeResidenceName, onExplore, onInquire }: HeroProps) {
             <button
               type="button"
               onClick={onInquire}
-              className="inline-flex items-center px-4 py-2.5 sm:px-6 sm:py-3.5 text-xs sm:text-sm font-medium text-[#F7F6F2] border border-[#F7F6F2]/55 hover:bg-[#F7F6F2]/14 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center px-4 py-2.5 sm:px-6 sm:py-3.5 text-xs sm:text-sm font-medium text-[#FFFFFF] bg-[#0C1722]/40 backdrop-blur-sm border border-[#F7F6F2]/65 hover:bg-[#F7F6F2]/18 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               {t.hero.ctaSecondary}
             </button>

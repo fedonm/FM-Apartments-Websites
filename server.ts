@@ -8,6 +8,9 @@ import {
   RESIDENCE_IDS,
   isResidenceId,
   isSupportedLanguage,
+  resolveRoomCategoryFromFolder,
+  type GalleryManifestItem,
+  type RoomCategory,
 } from './src/shared/catalog';
 import {
   INQUIRY_LIMITS,
@@ -247,9 +250,44 @@ function buildInquiryEmail(data: InquiryEmailData): { subject: string; html: str
   return { subject, html, text };
 }
 
-function getGalleryManifest(): Record<string, string[]> {
+function collectImageEntries(
+  baseDir: string,
+  slug: string,
+  currentDir: string,
+  relativeSegments: string[],
+  out: GalleryManifestItem[],
+): void {
+  const entries = fs
+    .readdirSync(currentDir, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+  for (const entry of entries) {
+    if (entry.name.startsWith('.')) continue;
+
+    const fullPath = path.resolve(currentDir, entry.name);
+    if (!fullPath.startsWith(baseDir + path.sep)) continue;
+
+    if (entry.isDirectory()) {
+      collectImageEntries(baseDir, slug, fullPath, [...relativeSegments, entry.name], out);
+      continue;
+    }
+
+    if (!entry.isFile()) continue;
+    if (!IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase())) continue;
+
+    const topFolder = relativeSegments[0] ?? '';
+    const category: RoomCategory = resolveRoomCategoryFromFolder(topFolder) ?? 'balcony';
+    const encodedSegments = [...relativeSegments, entry.name].map((seg) => encodeURIComponent(seg));
+    out.push({
+      src: `/images/${slug}/${encodedSegments.join('/')}`,
+      category,
+    });
+  }
+}
+
+function getGalleryManifest(): Record<string, GalleryManifestItem[]> {
   const imagesRoot = path.resolve(process.cwd(), 'public/images');
-  const galleries: Record<string, string[]> = {};
+  const galleries: Record<string, GalleryManifestItem[]> = {};
 
   for (const slug of RESIDENCE_IDS) {
     const slugDir = path.resolve(imagesRoot, slug);
@@ -259,14 +297,9 @@ function getGalleryManifest(): Record<string, string[]> {
     }
 
     try {
-      const files = fs
-        .readdirSync(slugDir, { withFileTypes: true })
-        .filter((entry) => entry.isFile())
-        .map((entry) => entry.name)
-        .filter((name) => !name.startsWith('.') && IMAGE_EXTENSIONS.has(path.extname(name).toLowerCase()))
-        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
-        .map((name) => `/images/${slug}/${encodeURIComponent(name)}`);
-      galleries[slug] = files;
+      const collected: GalleryManifestItem[] = [];
+      collectImageEntries(slugDir, slug, slugDir, [], collected);
+      galleries[slug] = collected;
     } catch {
       galleries[slug] = [];
     }

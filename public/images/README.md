@@ -1,29 +1,35 @@
 # Property Images & Automatic WebP Optimization
 
-Drop your real photos into the matching property folder:
+Organize your real photos directly inside each residence's room folders:
 
 ```text
 public/
   images/
     hero/
       hero.webp        (Hero banner)
-    mytilinaios/
-      1.webp           (Chanioti Sea-View Apartment 1 — #17880508)
-      2.webp
-      3.webp ...
-    eleni/
-      1.webp           (Chanioti Sea-View Apartment 2 — #15931138)
-      2.webp
-      3.webp ...
-    kalokairaki/
-      1.webp           (Villa Kalokairaki — #15820336)
-      2.webp
-      3.webp ...
+    mytilinaios/       (Seagull's Retreat 1 — #17880508)
+      bedrooms/
+      living/
+      kitchen/
+      bathroom/
+      balcony/
+    eleni/             (Seagull's Retreat 2 — #15931138)
+      bedrooms/
+      living/
+      kitchen/
+      bathroom/
+      balcony/
+    kalokairaki/       (Villa Kalokairaki — #15820336)
+      bedrooms/
+      living/
+      kitchen/
+      bathroom/
+      balcony/
 ```
 
 ## Optimize to WebP (200–400 KB target)
 
-Optimize all folders in-place (JPG/PNG/JPEG/WebP):
+Optimize all folders and room subfolders in-place (JPG/PNG/JPEG/WebP):
 
 ```bash
 bun run optimize-images
@@ -31,10 +37,4 @@ bun run optimize-images
 npm run optimize-images
 ```
 
-Import from an external folder and rename sequentially (`1.webp`, `2.webp`, ...):
-
-```bash
-bun run optimize-images -- --source "/path/to/your/photos" --slug mytilinaios --sequential
-```
-
-The backend automatically discovers extra `.webp`, `.jpg`, or `.png` photos inside each property folder via `GET /api/gallery-manifest`, so new photos appear in each house's gallery without needing to edit source code.
+The backend automatically discovers `.webp`, `.jpg`, `.jpeg`, or `.png` photos inside each room folder via `GET /api/gallery-manifest`, matching them automatically to the matching Gallery filter tab (`Bedrooms`, `Living Room`, `Kitchen`, `Bathroom`, `Balcony`).

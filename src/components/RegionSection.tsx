@@ -9,7 +9,7 @@ export function RegionSection() {
   return (
     <section
       id="location"
-      className="bg-[#EAE5DC]/50 dark:bg-[#0F1C2A] scroll-mt-20 transition-colors duration-200"
+      className="bg-[#EAE5DC]/50 dark:bg-[#0F1C2A] scroll-mt-16 sm:scroll-mt-20 transition-colors duration-200"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-20 lg:py-24">
         <div className="max-w-2xl mb-7 sm:mb-14">

@@ -34,6 +34,8 @@ export interface TranslationDictionary {
     plot: string;
     level: string;
     bedrooms: string;
+    bedroomShort: string;
+    bedroomShortPlural: string;
     bathShort: string;
     bathShortPlural: string;
     capacity: string;
@@ -45,18 +47,18 @@ export interface TranslationDictionary {
     videoSoon: string;
     openGallery: string;
     selectProperty: string;
-    selectPropertyHint: string;
     switchLabel: string;
     galleryFilters: {
       all: string;
-      living: string;
       bedrooms: string;
+      living: string;
+      kitchen: string;
+      bathroom: string;
       balcony: string;
-      exterior: string;
+      outside: string;
     };
     galleryEmptyCategory: string;
     galleryShowAll: string;
-    galleryFutureNote: string;
     mapTitle: string;
     openMap: string;
     distancesTitle: string;
@@ -89,6 +91,7 @@ export interface TranslationDictionary {
     datesHint: string;
     guestsLabel: string;
     guestOption: string;
+    guestOptionFew?: string;
     guestOptionSingle: string;
     nameLabel: string;
     namePlaceholder: string;
@@ -151,7 +154,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
     hero: {
       kicker: 'Hanioti, Halkidiki · Greece',
       headline: 'Coastal Greek residences for unhurried summer stays',
-      lead: 'Three thoughtfully renovated seafront apartments and a garden maisonette along the calm Aegean shores of Hanioti—available exclusively through direct owner inquiry.',
+      lead: 'Two thoughtfully renovated seafront apartments and a garden maisonette along the calm Aegean shores of Hanioti—available exclusively through direct owner inquiry.',
       ctaPrimary: 'Explore Residence',
       ctaSecondary: 'Send Inquiry',
     },
@@ -170,6 +173,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       plot: 'plot',
       level: 'Level',
       bedrooms: 'Bedrooms',
+      bedroomShort: 'bedroom',
+      bedroomShortPlural: 'bedrooms',
       bathShort: 'bath',
       bathShortPlural: 'baths',
       capacity: 'Guests',
@@ -181,18 +186,18 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       videoSoon: 'Future Video Slot',
       openGallery: 'Open Gallery',
       selectProperty: 'Inquire About This Residence',
-      selectPropertyHint: 'Ask directly for current availability, preferred months, and stay terms.',
       switchLabel: 'Residence',
       galleryFilters: {
         all: 'All Photos',
-        living: 'Living & Kitchen',
         bedrooms: 'Bedrooms',
-        balcony: 'Balcony & View',
-        exterior: 'Exterior',
+        living: 'Living Room',
+        kitchen: 'Kitchen',
+        bathroom: 'Bathroom',
+        balcony: 'Balcony',
+        outside: 'Outside',
       },
       galleryEmptyCategory: 'No photos tagged in this category yet.',
       galleryShowAll: 'View all photos',
-      galleryFutureNote: 'Additional photos placed in public/images/{slug}/ optimize automatically to WebP.',
       mapTitle: 'Hanioti Neighborhood Map',
       openMap: 'Open larger map',
       distancesTitle: 'Key Distances',
@@ -206,7 +211,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       lead: 'Set along the sheltered eastern coast of Hanioti facing the calm Toroneos Gulf, our three residences combine garden tranquility with effortless access to beaches, village dining, and Thessaloniki Airport (SKG).',
       points: [
         {
-          title: 'Sheltered Aegean Waters',
+          title: 'Sheltered Toroneos Waters',
           text: 'Morning swims directly off the shoreline with clear, shallow waters suited to families and relaxed summer days.',
         },
         {
@@ -313,6 +318,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       plot: 'οικόπεδο',
       level: 'Επίπεδο',
       bedrooms: 'Υπνοδωμάτια',
+      bedroomShort: 'υπνοδωμάτιο',
+      bedroomShortPlural: 'υπνοδωμάτια',
       bathShort: 'μπάνιο',
       bathShortPlural: 'μπάνια',
       capacity: 'Επισκέπτες',
@@ -324,18 +331,18 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       videoSoon: 'Θέση για Βίντεο',
       openGallery: 'Άνοιγμα Συλλογής',
       selectProperty: 'Ερώτηση για αυτή την Κατοικία',
-      selectPropertyHint: 'Ζητήστε απευθείας διαθεσιμότητα, επιθυμητούς μήνες και όρους διαμονής.',
       switchLabel: 'Κατοικία',
       galleryFilters: {
         all: 'Όλες',
-        living: 'Σαλόνι & Κουζίνα',
         bedrooms: 'Υπνοδωμάτια',
-        balcony: 'Μπαλκόνι & Θέα',
-        exterior: 'Εξωτερικός Χώρος',
+        living: 'Σαλόνι',
+        kitchen: 'Κουζίνα',
+        bathroom: 'Μπάνιο',
+        balcony: 'Μπαλκόνι',
+        outside: 'Εξωτερικός Χώρος',
       },
       galleryEmptyCategory: 'Δεν υπάρχουν ακόμη φωτογραφίες σε αυτή την κατηγορία.',
       galleryShowAll: 'Προβολή όλων',
-      galleryFutureNote: 'Νέες φωτογραφίες στον φάκελο public/images/{slug}/ βελτιστοποιούνται αυτόματα σε WebP.',
       mapTitle: 'Χάρτης Περιοχής Χανιώτης',
       openMap: 'Άνοιγμα μεγαλύτερου χάρτη',
       distancesTitle: 'Βασικές Αποστάσεις',
@@ -358,7 +365,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
         },
         {
           title: 'Εύκολη Πρόσβαση από SKG',
-          text: 'Περίπου 70–75 λεπτά οδήγηση από το Αεροδρόμιο Μακεδονία (SKG) μέσω άνετης παραθαλάσσιας διαδρομής.',
+          text: 'Περίπου 70–75 λεπτά οδήγηση από το Αεροδρόμιο Θεσσαλονίκης (SKG) μέσω άνετης παραθαλάσσιας διαδρομής.',
         },
       ],
     },
@@ -456,6 +463,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       plot: 'участок',
       level: 'Этаж / уровни',
       bedrooms: 'Спальни',
+      bedroomShort: 'спальня',
+      bedroomShortPlural: 'спальни',
       bathShort: 'ванная',
       bathShortPlural: 'ванные',
       capacity: 'Гости',
@@ -467,18 +476,18 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       videoSoon: 'Место для видео',
       openGallery: 'Открыть галерею',
       selectProperty: 'Запросить эту резиденцию',
-      selectPropertyHint: 'Уточните актуальную доступность, желаемые месяцы и условия проживания.',
       switchLabel: 'Резиденция',
       galleryFilters: {
         all: 'Все фото',
-        living: 'Гостиная и кухня',
         bedrooms: 'Спальни',
-        balcony: 'Балкон и вид',
-        exterior: 'Экстерьер',
+        living: 'Гостиная',
+        kitchen: 'Кухня',
+        bathroom: 'Ванная',
+        balcony: 'Балкон',
+        outside: 'Снаружи',
       },
       galleryEmptyCategory: 'В этой категории пока нет фотографий.',
       galleryShowAll: 'Показать все фото',
-      galleryFutureNote: 'Новые фотографии в папке public/images/{slug}/ автоматически сжимаются в WebP.',
       mapTitle: 'Карта района Ханьоти',
       openMap: 'Открыть большую карту',
       distancesTitle: 'Основные расстояния',
@@ -492,7 +501,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       lead: 'На защищенном восточном побережье Ханьоти с видом на спокойный залив Торонеос наши три резиденции сочетают уединение среди зелени с легким доступом к пляжам, тавернам и аэропорту Салоник (SKG).',
       points: [
         {
-          title: 'Спокойное Эгейское море',
+          title: 'Спокойные воды Торонеоса',
           text: 'Утреннее плавание прямо у берега в чистой и неглубокой воде, идеально подходящей для семейного отдыха.',
         },
         {
@@ -520,6 +529,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       datesHint: 'Укажите примерные даты или опишите гибкие месяцы в сообщении.',
       guestsLabel: 'Количество гостей',
       guestOption: 'гостей',
+      guestOptionFew: 'гостя',
       guestOptionSingle: 'гость',
       nameLabel: 'Имя и фамилия',
       namePlaceholder: 'например, Мария Иванова',
@@ -567,15 +577,15 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
   },
   sr: {
     brandFull: 'Mesthanefs Halkidiki Residences',
-    pageTitle: 'Mesthanefs Halkidiki Residences | Smeštaj u Haniotiju',
+    pageTitle: 'Mesthanefs Halkidiki Residences | Смештај у Ханиотију',
     nav: {
-      residenceMenuLabel: 'Rezidencije',
-      toggleTheme: 'Uključi/isključi noćni režim',
-      lightMode: 'Dan',
-      darkMode: 'Noć',
-      openMenu: 'Otvori meni',
-      closeMenu: 'Zatvori meni',
-      scrollToTop: 'Nazad na vrh',
+      residenceMenuLabel: 'Резиденције',
+      toggleTheme: 'Укључи/искључи ноћни режим',
+      lightMode: 'Дан',
+      darkMode: 'Ноћ',
+      openMenu: 'Отвори мени',
+      closeMenu: 'Затвори мени',
+      scrollToTop: 'Назад на врх',
     },
     hero: {
       kicker: 'Ханиоти, Халкидики · Грчка',
@@ -599,6 +609,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       plot: 'плац',
       level: 'Спрат / ниво',
       bedrooms: 'Спаваће собе',
+      bedroomShort: 'спаваћа соба',
+      bedroomShortPlural: 'спаваће собе',
       bathShort: 'купатило',
       bathShortPlural: 'купатила',
       capacity: 'Гости',
@@ -610,18 +622,18 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       videoSoon: 'Место за видео',
       openGallery: 'Отвори галерију',
       selectProperty: 'Пошаљите упит за ову кућу',
-      selectPropertyHint: 'Питајте директно за тренутну доступност, жељене месеце и услове боравка.',
       switchLabel: 'Резиденција',
       galleryFilters: {
         all: 'Све слике',
-        living: 'Дневна и кухиња',
         bedrooms: 'Спаваће собе',
-        balcony: 'Балкон и поглед',
-        exterior: 'Спољашњост',
+        living: 'Дневна соба',
+        kitchen: 'Кухиња',
+        bathroom: 'Купатило',
+        balcony: 'Балкон',
+        outside: 'Споља',
       },
       galleryEmptyCategory: 'Још увек нема фотографија у овој категорији.',
       galleryShowAll: 'Прикажи све слике',
-      galleryFutureNote: 'Нове фотографије у фолдеру public/images/{slug}/ се аутоматски оптимизују у WebP.',
       mapTitle: 'Мапа Ханиотија',
       openMap: 'Отвори већу мапу',
       distancesTitle: 'Кључне удаљености',
@@ -635,7 +647,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       lead: 'На заштићеној источној обали Ханиотија са погледом на мирни залив Торонеос, наше три резиденције спајају тишину зеленила са лаким приступом плажама, тавернама и аеродрому у Солуну (SKG).',
       points: [
         {
-          title: 'Мирно Егејско море',
+          title: 'Мирне воде Торонеоса',
           text: 'Јутарње купање испред саме обале у бистрој и плиткој води погодној за породице и опуштен одмор.',
         },
         {
@@ -663,6 +675,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       datesHint: 'Одаберите оквирне датуме или опишите флексибилне месеце у поруци.',
       guestsLabel: 'Број гостију',
       guestOption: 'гостију',
+      guestOptionFew: 'госта',
       guestOptionSingle: 'гост',
       nameLabel: 'Име и презиме',
       namePlaceholder: 'нпр. Марија Петровић',
@@ -742,6 +755,8 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       plot: 'плац',
       level: 'Кат / ниво',
       bedrooms: 'Спални соби',
+      bedroomShort: 'спална соба',
+      bedroomShortPlural: 'спални соби',
       bathShort: 'бања',
       bathShortPlural: 'бањи',
       capacity: 'Гости',
@@ -753,18 +768,18 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       videoSoon: 'Место за видео',
       openGallery: 'Отвори галерија',
       selectProperty: 'Испратете барање за оваа резиденција',
-      selectPropertyHint: 'Прашајте директно за тековна достапност, посакувани месеци и услови за престој.',
       switchLabel: 'Резиденција',
       galleryFilters: {
         all: 'Сите фотографии',
-        living: 'Дневна и кујна',
         bedrooms: 'Спални соби',
-        balcony: 'Балкон и поглед',
-        exterior: 'Надворешност',
+        living: 'Дневна соба',
+        kitchen: 'Кујна',
+        bathroom: 'Бања',
+        balcony: 'Балкон',
+        outside: 'Надвор',
       },
       galleryEmptyCategory: 'Сè уште нема фотографии во оваа категорија.',
       galleryShowAll: 'Прикажи ги сите',
-      galleryFutureNote: 'Новите фотографии во папката public/images/{slug}/ автоматски се оптимизираат во WebP.',
       mapTitle: 'Карта на Ханиоти',
       openMap: 'Отвори поголема карта',
       distancesTitle: 'Главни растојанија',
@@ -778,7 +793,7 @@ export const TRANSLATIONS: Record<Language, TranslationDictionary> = {
       lead: 'На заштитениот источен брег на Ханиоти со поглед кон мирниот залив Торонеос, нашите три резиденции спојуваат зеленило и мир со лесен пристап до плажи, таверни и аеродромот во Солун (SKG).',
       points: [
         {
-          title: 'Мирно Егејско море',
+          title: 'Мирни води на Торонеос',
           text: 'Утринско пливање веднаш пред брегот во бистра и плитка вода, погодна за семејства и опуштени летни денови.',
         },
         {

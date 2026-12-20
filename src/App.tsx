@@ -11,7 +11,10 @@ import { ScrollToTop } from './components/ScrollToTop';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { PROPERTIES } from './data/properties';
+import { TRANSLATIONS } from './data/translations';
+import type { GalleryManifestItem } from './shared/catalog';
 import type { GalleryImage, PropertyItem } from './types';
+import { scrollToElementById, scrollToPageTop } from './utils/scroll';
 
 function ResidencesApp() {
   const { language } = useLanguage();
@@ -21,14 +24,39 @@ function ResidencesApp() {
   const [lightboxImages, setLightboxImages] = useState<GalleryImage[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const [manifestFiles, setManifestFiles] = useState<Record<string, string[]>>({});
+  const [manifestFiles, setManifestFiles] = useState<Record<string, GalleryManifestItem[]>>({});
 
-  // Auto-discover any extra optimized WebP/JPG photos placed in public/images/<slug>/
+  // Keep the address bar clean by stripping legacy #top URL fragments
+  useEffect(() => {
+    const cleanTopHash = () => {
+      if (window.location.hash === '#top') {
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${window.location.search}`,
+        );
+        scrollToPageTop();
+      }
+    };
+
+    if (window.location.hash === '#top') {
+      window.history.replaceState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`,
+      );
+    }
+
+    window.addEventListener('hashchange', cleanTopHash);
+    return () => window.removeEventListener('hashchange', cleanTopHash);
+  }, []);
+
+  // Auto-discover any extra optimized WebP/JPG photos placed in public/images/<slug>/<room>/
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/gallery-manifest', { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { galleries?: Record<string, string[]> } | null) => {
+      .then((data: { galleries?: Record<string, GalleryManifestItem[]> } | null) => {
         if (data?.galleries) {
           setManifestFiles(data.galleries);
         }
@@ -48,22 +76,16 @@ function ResidencesApp() {
 
   const activeProperty = PROPERTIES[activePropertyIndex];
 
-  const scrollToSection = (id: string) => {
-    window.requestAnimationFrame(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  };
-
   // Picking another residence from header updates active residence (syncing form) and scrolls straight to it
   const handleSelectResidenceFromHeader = (propertyId: PropertyItem['id']) => {
     setActivePropertyId(propertyId);
-    window.setTimeout(() => scrollToSection('active-residence'), 40);
+    scrollToElementById('active-residence');
   };
 
   const handleInquireProperty = (propertyId: PropertyItem['id']) => {
     setActivePropertyId(propertyId);
     setFocusTimestamp(Date.now());
-    scrollToSection('inquire');
+    scrollToElementById('inquire');
   };
 
   const handleOpenLightbox = (images: GalleryImage[], initialIndex: number) => {
@@ -75,24 +97,24 @@ function ResidencesApp() {
     const knownPaths = new Set(activeProperty.gallery.map((g) => g.src));
     const discovered = manifestFiles[activeProperty.slug] ?? [];
     return discovered
-      .filter((src) => !knownPaths.has(src))
-      .map((src, i) => ({
+      .filter((item) => !knownPaths.has(item.src))
+      .map((item, i) => ({
         id: `${activeProperty.slug}-auto-${i}`,
-        src,
-        category: 'exterior' as const,
+        src: item.src,
+        category: item.category,
         caption: {
-          en: `${activeProperty.title.en} — Photo ${activeProperty.gallery.length + i + 1}`,
-          el: `${activeProperty.title.el} — Φωτογραφία ${activeProperty.gallery.length + i + 1}`,
-          ru: `${activeProperty.title.ru} — Фото ${activeProperty.gallery.length + i + 1}`,
-          sr: `${activeProperty.title.sr} — Фото ${activeProperty.gallery.length + i + 1}`,
-          mk: `${activeProperty.title.mk} — Фото ${activeProperty.gallery.length + i + 1}`,
+          en: `${activeProperty.title.en} — ${TRANSLATIONS.en.property.galleryFilters[item.category]} (${i + 1})`,
+          el: `${activeProperty.title.el} — ${TRANSLATIONS.el.property.galleryFilters[item.category]} (${i + 1})`,
+          ru: `${activeProperty.title.ru} — ${TRANSLATIONS.ru.property.galleryFilters[item.category]} (${i + 1})`,
+          sr: `${activeProperty.title.sr} — ${TRANSLATIONS.sr.property.galleryFilters[item.category]} (${i + 1})`,
+          mk: `${activeProperty.title.mk} — ${TRANSLATIONS.mk.property.galleryFilters[item.category]} (${i + 1})`,
         },
         alt: {
-          en: `${activeProperty.title.en} residence photo`,
-          el: `Φωτογραφία ${activeProperty.title.el}`,
-          ru: `Фото резиденции ${activeProperty.title.ru}`,
-          sr: `Фотографија резиденције ${activeProperty.title.sr}`,
-          mk: `Фотографија од резиденцијата ${activeProperty.title.mk}`,
+          en: `${activeProperty.title.en} ${TRANSLATIONS.en.property.galleryFilters[item.category]}`,
+          el: `${activeProperty.title.el} — ${TRANSLATIONS.el.property.galleryFilters[item.category]}`,
+          ru: `${activeProperty.title.ru} — ${TRANSLATIONS.ru.property.galleryFilters[item.category]}`,
+          sr: `${activeProperty.title.sr} — ${TRANSLATIONS.sr.property.galleryFilters[item.category]}`,
+          mk: `${activeProperty.title.mk} — ${TRANSLATIONS.mk.property.galleryFilters[item.category]}`,
         },
       }));
   }, [activeProperty, manifestFiles]);
@@ -107,19 +129,20 @@ function ResidencesApp() {
       <main className="flex-1">
         <Hero
           activeResidenceName={activeProperty.navLabel[language]}
-          onExplore={() => scrollToSection('active-residence')}
+          onExplore={() => scrollToElementById('active-residence')}
           onInquire={() => handleInquireProperty(activeProperty.id)}
         />
 
         {/* Single focused residence per scroll */}
-        <section className="max-w-7xl mx-auto px-3.5 sm:px-8 py-6 sm:py-16 lg:py-22">
-          <PropertyShowcase
-            property={activeProperty}
-            propertyOrder={activePropertyIndex}
-            extraImages={extraImages}
-            onOpenLightbox={handleOpenLightbox}
-            onInquireProperty={handleInquireProperty}
-          />
+        <section className="max-w-7xl mx-auto px-3.5 sm:px-8 pt-2 pb-6 sm:pt-6 sm:pb-16 lg:pt-8 lg:pb-22">
+          <div key={activeProperty.id} className="animate-panel-enter">
+            <PropertyShowcase
+              property={activeProperty}
+              extraImages={extraImages}
+              onOpenLightbox={handleOpenLightbox}
+              onInquireProperty={handleInquireProperty}
+            />
+          </div>
         </section>
 
         <RegionSection />

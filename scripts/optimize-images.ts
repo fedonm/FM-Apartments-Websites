@@ -54,61 +54,68 @@ function ensureInside(baseDir: string, targetPath: string): boolean {
 }
 
 async function encodeToTargetWebp(inputPath: string): Promise<{ buffer: Buffer; quality: number; width: number }> {
-  const metadata = await sharp(inputPath).rotate().metadata();
-  const originalWidth = metadata.width ?? DEFAULT_MAX_WIDTH;
-  let width = Math.min(originalWidth, DEFAULT_MAX_WIDTH);
+  const metadata = await sharp(inputPath, { failOn: 'none' }).metadata();
+  const isRotated90 = (metadata.orientation ?? 1) >= 5;
+  const uprightWidth = isRotated90 ? (metadata.height ?? DEFAULT_MAX_WIDTH) : (metadata.width ?? DEFAULT_MAX_WIDTH);
+  const uprightHeight = isRotated90 ? (metadata.width ?? DEFAULT_MAX_WIDTH) : (metadata.height ?? DEFAULT_MAX_WIDTH);
+  const longEdge = Math.max(uprightWidth, uprightHeight);
+  let maxDim = Math.min(longEdge, DEFAULT_MAX_WIDTH);
 
   let bestBuffer: Buffer | null = null;
   let bestQuality = 82;
+  let bestWidth = uprightWidth;
 
-  // Iteratively adjust quality & width to land cleanly in 200–400 KB range
+  // Iteratively adjust quality & bounding box to land cleanly in 200–400 KB range
   for (let attempt = 0; attempt < 4; attempt += 1) {
     let low = 45;
     let high = 94;
     let candidateBuffer: Buffer | null = null;
     let candidateQuality = 82;
+    let candidateWidth = uprightWidth;
 
     while (low <= high) {
       const mid = Math.floor((low + high) / 2);
-      const buf = await sharp(inputPath)
+      const { data: buf, info } = await sharp(inputPath, { failOn: 'none' })
         .rotate()
-        .resize({ width, withoutEnlargement: true })
+        .resize({ width: maxDim, height: maxDim, fit: 'inside', withoutEnlargement: true })
         .webp({ quality: mid, effort: 5, smartSubsample: true })
-        .toBuffer();
+        .toBuffer({ resolveWithObject: true });
 
       candidateBuffer = buf;
       candidateQuality = mid;
+      candidateWidth = info.width;
 
       if (buf.length > MAX_TARGET_BYTES) {
         high = mid - 1;
       } else if (buf.length < MIN_TARGET_BYTES && mid < 94) {
         low = mid + 1;
       } else {
-        return { buffer: buf, quality: mid, width };
+        return { buffer: buf, quality: mid, width: info.width };
       }
     }
 
     if (candidateBuffer) {
       bestBuffer = candidateBuffer;
       bestQuality = candidateQuality;
+      bestWidth = candidateWidth;
       if (candidateBuffer.length <= MAX_TARGET_BYTES) {
-        return { buffer: candidateBuffer, quality: candidateQuality, width };
+        return { buffer: candidateBuffer, quality: candidateQuality, width: candidateWidth };
       }
     }
 
-    // Still above 400 KB even at low quality: reduce dimensions slightly
-    const nextWidth = Math.max(MIN_WIDTH, Math.round(width * 0.85));
-    if (nextWidth === width) {
+    // Still above 400 KB even at low quality: reduce bounding dimension slightly
+    const nextMaxDim = Math.max(MIN_WIDTH, Math.round(maxDim * 0.85));
+    if (nextMaxDim === maxDim) {
       break;
     }
-    width = nextWidth;
+    maxDim = nextMaxDim;
   }
 
   if (!bestBuffer) {
     throw new Error(`Failed to encode ${inputPath}`);
   }
 
-  return { buffer: bestBuffer, quality: bestQuality, width };
+  return { buffer: bestBuffer, quality: bestQuality, width: bestWidth };
 }
 
 async function optimizeDirectory(inputDir: string, outputDir: string, renameSequential: boolean): Promise<void> {
@@ -121,18 +128,32 @@ async function optimizeDirectory(inputDir: string, outputDir: string, renameSequ
 
   const entries = fs
     .readdirSync(inputDir, { withFileTypes: true })
+    .filter((entry) => !entry.name.startsWith('.'))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+  const subDirs = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  for (const subDir of subDirs) {
+    await optimizeDirectory(
+      path.join(inputDir, subDir),
+      path.join(outputDir, subDir),
+      renameSequential,
+    );
+  }
+
+  const imageFiles = entries
     .filter((entry) => entry.isFile())
     .map((entry) => entry.name)
-    .filter((name) => SOURCE_EXTENSIONS.has(path.extname(name).toLowerCase()))
-    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+    .filter((name) => SOURCE_EXTENSIONS.has(path.extname(name).toLowerCase()));
 
-  if (entries.length === 0) {
-    console.log(`[info] No source images found in ${inputDir}`);
+  if (imageFiles.length === 0) {
+    if (subDirs.length === 0) {
+      console.log(`[info] No source images found in ${inputDir}`);
+    }
     return;
   }
 
   let index = 1;
-  for (const fileName of entries) {
+  for (const fileName of imageFiles) {
     const inputPath = path.join(inputDir, fileName);
     const ext = path.extname(fileName).toLowerCase();
     const baseName = renameSequential ? String(index) : path.basename(fileName, ext);

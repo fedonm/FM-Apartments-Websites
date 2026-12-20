@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, TouchEvent } from 'react';
 import {
   ArrowUpRight,
   Bath,
   BedDouble,
   CalendarHeart,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Expand,
   ExternalLink,
   Film,
@@ -18,12 +21,12 @@ import {
   Wind,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { buildOpenStreetMapLinkUrl } from '../shared/catalog';
 import type { GalleryCategory, GalleryImage, PropertyItem, PropertyTab } from '../types';
 import { ResilientImage } from './ResilientImage';
 
 interface PropertyShowcaseProps {
   property: PropertyItem;
-  propertyOrder: number;
   extraImages: GalleryImage[];
   onOpenLightbox: (images: GalleryImage[], initialIndex: number) => void;
   onInquireProperty: (propertyId: PropertyItem['id']) => void;
@@ -38,7 +41,6 @@ const AMENITY_ICONS = {
 
 export function PropertyShowcase({
   property,
-  propertyOrder,
   extraImages,
   onOpenLightbox,
   onInquireProperty,
@@ -46,13 +48,94 @@ export function PropertyShowcase({
   const { language, t } = useLanguage();
   const [activeTab, setActiveTab] = useState<PropertyTab>('overview');
   const [galleryCategory, setGalleryCategory] = useState<GalleryCategory>('all');
+  const [featuredIndex, setFeaturedIndex] = useState(0);
+  const [slideDirection, setSlideDirection] = useState<'fade' | 'next' | 'prev'>('fade');
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const didSwipeRef = useRef(false);
 
-  // Reset gallery filter when switching to another residence
+  // Reset gallery filter and preview index when switching to another residence
   useEffect(() => {
     setGalleryCategory('all');
+    setFeaturedIndex(0);
+    setSlideDirection('fade');
   }, [property.id]);
 
   const allGalleryImages: GalleryImage[] = [...property.gallery, ...extraImages];
+  const safeFeaturedIndex =
+    allGalleryImages.length > 0 ? Math.min(featuredIndex, allGalleryImages.length - 1) : 0;
+  const featuredImage = allGalleryImages[safeFeaturedIndex];
+  const featuredSrc = featuredImage?.src ?? property.heroImage;
+  const featuredAlt = featuredImage?.alt[language] ?? property.title[language];
+
+  // Preload adjacent photos for instantaneous arrow and swipe switching
+  useEffect(() => {
+    if (allGalleryImages.length <= 1) return;
+    const prevIdx = (safeFeaturedIndex - 1 + allGalleryImages.length) % allGalleryImages.length;
+    const nextIdx = (safeFeaturedIndex + 1) % allGalleryImages.length;
+    for (const idx of [prevIdx, nextIdx]) {
+      const pre = new Image();
+      pre.src = allGalleryImages[idx].src;
+    }
+  }, [allGalleryImages, safeFeaturedIndex]);
+
+  const goToPrevPhoto = () => {
+    if (allGalleryImages.length <= 1) return;
+    setSlideDirection('prev');
+    setFeaturedIndex((prev) => (prev - 1 + allGalleryImages.length) % allGalleryImages.length);
+  };
+
+  const goToNextPhoto = () => {
+    if (allGalleryImages.length <= 1) return;
+    setSlideDirection('next');
+    setFeaturedIndex((prev) => (prev + 1) % allGalleryImages.length);
+  };
+
+  const handlePhotoTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length !== 1) return;
+    didSwipeRef.current = false;
+    touchStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+    };
+  };
+
+  const handlePhotoTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start || allGalleryImages.length <= 1 || e.changedTouches.length === 0) return;
+
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+
+    if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) {
+      didSwipeRef.current = true;
+      if (dx < 0) {
+        goToNextPhoto();
+      } else {
+        goToPrevPhoto();
+      }
+    }
+  };
+
+  const handlePhotoKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (allGalleryImages.length <= 1) return;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      goToPrevPhoto();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      goToNextPhoto();
+    }
+  };
+
+  const handleMainPhotoClick = () => {
+    if (didSwipeRef.current) {
+      didSwipeRef.current = false;
+      return;
+    }
+    onOpenLightbox(allGalleryImages, safeFeaturedIndex);
+  };
+
   const filteredGallery =
     galleryCategory === 'all'
       ? allGalleryImages
@@ -68,14 +151,26 @@ export function PropertyShowcase({
 
   const galleryCategories: { key: GalleryCategory; label: string }[] = [
     { key: 'all', label: t.property.galleryFilters.all },
-    { key: 'living', label: t.property.galleryFilters.living },
     { key: 'bedrooms', label: t.property.galleryFilters.bedrooms },
-    { key: 'balcony', label: t.property.galleryFilters.balcony },
-    { key: 'exterior', label: t.property.galleryFilters.exterior },
+    { key: 'living', label: t.property.galleryFilters.living },
+    { key: 'kitchen', label: t.property.galleryFilters.kitchen },
+    { key: 'bathroom', label: t.property.galleryFilters.bathroom },
+    {
+      key: 'balcony',
+      label:
+        property.id === 'kalokairaki'
+          ? t.property.galleryFilters.outside
+          : t.property.galleryFilters.balcony,
+    },
   ];
 
-  const orderNumber = `0${propertyOrder + 1}`;
-  const typeLabel = property.type === 'apartment' ? t.property.apartment : t.property.maisonette;
+
+  const featuredSwapAnimation =
+    slideDirection === 'next'
+      ? 'animate-slide-next'
+      : slideDirection === 'prev'
+        ? 'animate-slide-prev'
+        : 'animate-photo-swap';
 
   return (
     <article
@@ -84,45 +179,87 @@ export function PropertyShowcase({
     >
       {/* Minimalist Editorial Header Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-6 relative aspect-[16/10] sm:aspect-auto min-h-[200px] sm:min-h-[380px] lg:min-h-[450px] overflow-hidden bg-[#EAE5DC] dark:bg-[#182B3D] group">
-          <ResilientImage
-            src={property.heroImage}
-            alt={property.title[language]}
-            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-            fallbackLabel={property.title[language]}
-          />
-          <button
-            type="button"
-            onClick={() => onOpenLightbox(allGalleryImages, 0)}
-            aria-label={t.property.openGallery}
-            className="absolute bottom-2.5 right-2.5 sm:bottom-4 sm:right-4 inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs font-medium bg-[#142536]/85 text-[#F7F6F2] backdrop-blur-sm hover:bg-[#142536] transition-colors cursor-pointer"
+        <div className="lg:col-span-6 flex flex-col bg-[#EAE5DC] dark:bg-[#182B3D]">
+          <div
+            onTouchStart={handlePhotoTouchStart}
+            onTouchEnd={handlePhotoTouchEnd}
+            onKeyDown={handlePhotoKeyDown}
+            className="relative aspect-[4/3] sm:aspect-[16/10] lg:aspect-auto lg:flex-1 lg:min-h-[420px] overflow-hidden group select-none touch-pan-y"
           >
-            <Expand className="w-3 h-3 sm:w-3.5 sm:h-3.5" strokeWidth={1.75} />
-            <span>
-              {t.property.openGallery} · {allGalleryImages.length}
-            </span>
-          </button>
+            <button
+              type="button"
+              onClick={handleMainPhotoClick}
+              aria-label={t.property.openGallery}
+              className="block w-full h-full cursor-pointer touch-manipulation text-left"
+            >
+              <ResilientImage
+                key={featuredSrc}
+                src={featuredSrc}
+                alt={featuredAlt}
+                loading="eager"
+                containerClassName="absolute inset-0 w-full h-full overflow-hidden"
+                className={`w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] ${featuredSwapAnimation}`}
+                fallbackLabel={property.title[language]}
+              />
+            </button>
+
+            {allGalleryImages.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToPrevPhoto();
+                  }}
+                  aria-label={t.lightbox.prev}
+                  className="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center bg-[#142536]/80 hover:bg-[#142536] active:scale-95 text-[#F7F6F2] backdrop-blur-sm border border-[#F7F6F2]/15 transition-all touch-manipulation cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goToNextPhoto();
+                  }}
+                  aria-label={t.lightbox.next}
+                  className="absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center bg-[#142536]/80 hover:bg-[#142536] active:scale-95 text-[#F7F6F2] backdrop-blur-sm border border-[#F7F6F2]/15 transition-all touch-manipulation cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
+                </button>
+                <span className="absolute bottom-2.5 left-2.5 sm:bottom-4 sm:left-4 z-10 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[11px] sm:text-xs font-medium bg-[#142536]/80 text-[#F7F6F2] backdrop-blur-sm tabular-nums pointer-events-none">
+                  {safeFeaturedIndex + 1} / {allGalleryImages.length}
+                </span>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={handleMainPhotoClick}
+              aria-label={t.property.openGallery}
+              className="absolute bottom-2.5 right-2.5 sm:bottom-4 sm:right-4 z-10 inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-[11px] sm:text-xs font-medium bg-[#142536]/85 text-[#F7F6F2] backdrop-blur-sm hover:bg-[#142536] active:scale-95 transition-all touch-manipulation cursor-pointer"
+            >
+              <Expand className="w-3 h-3 sm:w-3.5 sm:h-3.5" strokeWidth={1.75} />
+              <span>
+                {t.property.openGallery} · {allGalleryImages.length}
+              </span>
+            </button>
+          </div>
         </div>
 
         <div className="lg:col-span-6 p-4 sm:p-10 lg:p-12 flex flex-col justify-between">
           <div>
-            {/* Top metadata row: moved Spitogatos listing span + external-link icon to replace old reference label */}
-            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-[11px] sm:text-xs text-[#6C7884] dark:text-[#9CB0C2] mb-2.5 sm:mb-5">
-              <span className="tabular-nums tracking-wider uppercase font-medium text-[#54664E] dark:text-[#95B08C]">
-                {orderNumber} · {typeLabel}
+            <a
+              href={property.spitogatosUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-[#142536] dark:text-[#F2EFE9] underline underline-offset-4 decoration-[#C5B396] dark:decoration-[#C8B79A]/70 hover:decoration-[#142536] dark:hover:decoration-[#F2EFE9] transition-colors tabular-nums mb-2.5 sm:mb-4"
+            >
+              <span>
+                {t.property.spitogatosListing} (#{property.spitogatosId})
               </span>
-              <a
-                href={property.spitogatosUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-medium text-[#142536] dark:text-[#F2EFE9] underline underline-offset-4 decoration-[#C5B396] dark:decoration-[#C8B79A]/70 hover:decoration-[#142536] dark:hover:decoration-[#F2EFE9] transition-colors tabular-nums"
-              >
-                <span>
-                  {t.property.spitogatosListing} (#{property.spitogatosId})
-                </span>
-                <ExternalLink className="w-3 h-3 shrink-0" strokeWidth={1.75} />
-              </a>
-            </div>
+              <ExternalLink className="w-3 h-3 shrink-0" strokeWidth={1.75} />
+            </a>
 
             <h2 className="font-display text-2xl sm:text-4xl lg:text-[42px] font-normal text-[#142536] dark:text-[#F2EFE9] leading-[1.1] mb-1.5 sm:mb-3">
               {property.title[language]}
@@ -204,7 +341,7 @@ export function PropertyShowcase({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.key)}
-                className={`py-2.5 sm:py-4 px-0.5 sm:px-1 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                className={`py-2.5 sm:py-4 px-0.5 sm:px-1 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors touch-manipulation active:scale-[0.97] cursor-pointer ${
                   active
                     ? 'border-[#142536] dark:border-[#C8B79A] text-[#142536] dark:text-[#F2EFE9]'
                     : 'border-transparent text-[#6C7884] dark:text-[#93A4B5] hover:text-[#142536] dark:hover:text-[#F2EFE9]'
@@ -216,7 +353,7 @@ export function PropertyShowcase({
           })}
         </div>
 
-        <div className="p-4 sm:p-10 lg:p-12">
+        <div key={`${property.id}-${activeTab}`} className="p-4 sm:p-10 lg:p-12 animate-panel-enter">
           {/* 1. OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
@@ -248,7 +385,8 @@ export function PropertyShowcase({
                   <div className="flex items-center gap-2 sm:gap-2.5 text-[#142536] dark:text-[#F2EFE9]">
                     <BedDouble className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#54664E] dark:text-[#95B08C] shrink-0" strokeWidth={1.75} />
                     <span className="tabular-nums">
-                      {property.specs.bedrooms} {t.property.bedrooms.toLowerCase()}
+                      {property.specs.bedrooms}{' '}
+                      {property.specs.bedrooms === 1 ? t.property.bedroomShort : t.property.bedroomShortPlural}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 sm:gap-2.5 text-[#142536] dark:text-[#F2EFE9]">
@@ -314,6 +452,8 @@ export function PropertyShowcase({
                       <ResilientImage
                         src={property.videoSlot.poster}
                         alt={property.videoSlot.label[language]}
+                        showLoader={false}
+                        containerClassName="w-full h-full overflow-hidden"
                         className="w-full h-full object-cover opacity-40"
                         fallbackLabel={property.videoSlot.label[language]}
                       />
@@ -351,7 +491,7 @@ export function PropertyShowcase({
                       type="button"
                       onClick={() => setGalleryCategory(cat.key)}
                       aria-pressed={active}
-                      className={`px-2.5 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 border ${
+                      className={`px-2.5 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-sm font-medium transition-all touch-manipulation active:scale-95 cursor-pointer whitespace-nowrap shrink-0 border ${
                         active
                           ? 'bg-[#142536] dark:bg-[#C8B79A] text-[#F7F6F2] dark:text-[#0C1722] border-[#142536] dark:border-[#C8B79A]'
                           : 'bg-[#FFFFFF] dark:bg-[#122130] text-[#4A5866] dark:text-[#B6C0CA] border-[#DDD7CB] dark:border-[#243647] hover:border-[#142536] dark:hover:border-[#C8B79A]'
@@ -377,12 +517,14 @@ export function PropertyShowcase({
                       key={img.id}
                       type="button"
                       onClick={() => onOpenLightbox(filteredGallery, idx)}
-                      className="group text-left bg-[#FFFFFF] dark:bg-[#122130] border border-[#DDD7CB] dark:border-[#243647] overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-[#54664E]"
+                      className="group text-left bg-[#FFFFFF] dark:bg-[#122130] border border-[#DDD7CB] dark:border-[#243647] overflow-hidden touch-manipulation active:scale-[0.985] transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-[#54664E]"
                     >
                       <div className="aspect-[4/3] overflow-hidden bg-[#EAE5DC] dark:bg-[#182B3D] relative">
                         <ResilientImage
                           src={img.src}
                           alt={img.alt[language]}
+                          loading="eager"
+                          containerClassName="absolute inset-0 w-full h-full overflow-hidden"
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                           fallbackLabel={img.caption[language]}
                         />
@@ -410,10 +552,6 @@ export function PropertyShowcase({
                   </button>
                 </div>
               )}
-
-              <p className="text-[11px] sm:text-xs text-[#6C7884] dark:text-[#93A4B5]">
-                {t.property.galleryFutureNote.replace('{slug}', property.slug)}
-              </p>
             </div>
           )}
 
@@ -494,15 +632,18 @@ export function PropertyShowcase({
                   />
                 </div>
                 <div className="flex items-center justify-between text-[11px] sm:text-xs text-[#6C7884] dark:text-[#93A4B5]">
-                  <span className="tabular-nums">
-                    {property.locationGuide.coordinates.lat.toFixed(4)}° N,{' '}
-                    {property.locationGuide.coordinates.lng.toFixed(4)}° E
+                  <span className="hidden tabular-nums">
+                    {property.locationGuide.coordinates.lat.toFixed(6)}° N,{' '}
+                    {property.locationGuide.coordinates.lng.toFixed(6)}° E
                   </span>
                   <a
-                    href={`https://www.openstreetmap.org/?mlat=${property.locationGuide.coordinates.lat}&mlon=${property.locationGuide.coordinates.lng}#map=14/${property.locationGuide.coordinates.lat}/${property.locationGuide.coordinates.lng}`}
+                    href={buildOpenStreetMapLinkUrl(
+                      property.locationGuide.coordinates.lat,
+                      property.locationGuide.coordinates.lng,
+                    )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 hover:text-[#142536] dark:hover:text-[#F2EFE9] underline underline-offset-4"
+                    className="inline-flex items-center gap-1 hover:text-[#142536] dark:hover:text-[#F2EFE9] underline underline-offset-4 transition-colors"
                   >
                     <span>{t.property.openMap}</span>
                     <ExternalLink className="w-3 h-3" strokeWidth={1.75} />
@@ -553,9 +694,6 @@ export function PropertyShowcase({
                   <span>{t.property.selectProperty}</span>
                   <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.75} />
                 </button>
-                <p className="text-[11px] sm:text-xs text-[#6C7884] dark:text-[#93A4B5] text-center">
-                  {t.property.selectPropertyHint}
-                </p>
               </div>
             </div>
           )}

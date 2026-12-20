@@ -196,7 +196,7 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
   return (
     <section
       id="inquire"
-      className="bg-[#142536] dark:bg-[#09131D] text-[#F7F6F2] scroll-mt-20 transition-colors duration-200"
+      className="bg-[#142536] dark:bg-[#09131D] text-[#F7F6F2] scroll-mt-16 sm:scroll-mt-20 transition-colors duration-200"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 sm:py-20 lg:py-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-start">
@@ -349,11 +349,19 @@ export function InquiryForm({ activePropertyId, focusTimestamp }: InquiryFormPro
                       onChange={(e) => updateField('guests', e.target.value)}
                       className={inputBase}
                     >
-                      {Array.from({ length: maxGuestsForSelected }, (_, i) => i + 1).map((n) => (
-                        <option key={n} value={String(n)}>
-                          {n} {n === 1 ? t.inquiry.guestOptionSingle : t.inquiry.guestOption}
-                        </option>
-                      ))}
+                      {Array.from({ length: maxGuestsForSelected }, (_, i) => i + 1).map((n) => {
+                        const unit =
+                          n === 1
+                            ? t.inquiry.guestOptionSingle
+                            : n >= 2 && n <= 4 && t.inquiry.guestOptionFew
+                              ? t.inquiry.guestOptionFew
+                              : t.inquiry.guestOption;
+                        return (
+                          <option key={n} value={String(n)}>
+                            {n} {unit}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                 </div>

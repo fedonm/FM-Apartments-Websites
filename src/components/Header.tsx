@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Menu, Moon, Sun, X } from 'lucide-react';
+import { Check, ChevronDown, Menu, Moon, Sun, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { PROPERTIES } from '../data/properties';
 import { LANGUAGES, type PropertyItem } from '../types';
+import { scrollToElementById } from '../utils/scroll';
 import { FlagIcon, LANGUAGE_META } from './FlagIcons';
 
 interface HeaderProps {
@@ -21,9 +22,11 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
   const { isDark, toggleTheme } = useTheme();
   const [scrollProgress, setScrollProgress] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [residenceMenuOpen, setResidenceMenuOpen] = useState(false);
   const [shifts, setShifts] = useState({ navX: 0, rightX: 0 });
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const residenceDropdownRef = useRef<HTMLDivElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const rightRef = useRef<HTMLDivElement | null>(null);
 
@@ -97,7 +100,7 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
 
     const updateProgress = () => {
       rafId = 0;
-      const heroEl = document.getElementById('top');
+      const heroEl = document.getElementById('hero');
       const heroHeight = heroEl?.offsetHeight || window.innerHeight * 0.85;
       const start = Math.max(24, heroHeight * 0.22);
       const end = Math.max(start + 120, heroHeight * 0.82);
@@ -131,8 +134,42 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
   const overHero = p < 0.45 && !mobileOpen;
   const titleVisible = p > 0.05;
 
+  // Close left residence dropdown if user scrolls back to top, clicks outside, or presses Escape
+  useEffect(() => {
+    if (!titleVisible && residenceMenuOpen) {
+      setResidenceMenuOpen(false);
+    }
+  }, [titleVisible, residenceMenuOpen]);
+
+  useEffect(() => {
+    if (!residenceMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        residenceDropdownRef.current &&
+        !residenceDropdownRef.current.contains(event.target as Node)
+      ) {
+        setResidenceMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setResidenceMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [residenceMenuOpen]);
+
   const handleResidenceClick = (propertyId: PropertyItem['id']) => {
     setMobileOpen(false);
+    setResidenceMenuOpen(false);
     onSelectResidence(propertyId);
   };
 
@@ -149,24 +186,98 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
         className="relative max-w-7xl mx-auto px-4 sm:px-8 h-14 sm:h-16 lg:h-[72px] flex items-center justify-between lg:grid lg:grid-cols-[1fr_auto_1fr] gap-3 sm:gap-5 lg:gap-8"
       >
         {/* Zone 1: Hidden in first sector; smoothly appears once scrolling into residencies */}
-        <a
-          href="#active-residence"
+        <div
+          ref={residenceDropdownRef}
           aria-hidden={!titleVisible}
-          tabIndex={titleVisible ? undefined : -1}
           style={{
             opacity: p,
             transform: `translate3d(${((1 - p) * -14).toFixed(2)}px, 0, 0)`,
           }}
-          className={`justify-self-start font-display text-lg sm:text-[21px] font-medium tracking-tight whitespace-nowrap truncate max-w-[210px] sm:max-w-[260px] transition-colors will-change-[transform,opacity] ${
+          className={`relative justify-self-start min-w-0 will-change-[transform,opacity] ${
             titleVisible ? '' : 'pointer-events-none select-none'
-          } ${
-            overHero
-              ? 'text-[#F7F6F2] hover:text-[#EAE5DC]'
-              : 'text-[#142536] dark:text-[#F2EFE9] hover:text-[#54664E] dark:hover:text-[#C8B79A]'
           }`}
         >
-          {activeResidenceName}
-        </a>
+          <a
+            href="#active-residence"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToElementById('active-residence');
+            }}
+            tabIndex={titleVisible ? undefined : -1}
+            className={`hidden lg:block font-display text-[21px] font-medium tracking-tight whitespace-nowrap truncate max-w-[260px] transition-colors ${
+              overHero
+                ? 'text-[#F7F6F2] hover:text-[#EAE5DC]'
+                : 'text-[#142536] dark:text-[#F2EFE9] hover:text-[#54664E] dark:hover:text-[#C8B79A]'
+            }`}
+          >
+            {activeResidenceName}
+          </a>
+
+          <button
+            type="button"
+            tabIndex={titleVisible ? undefined : -1}
+            onClick={() => {
+              setMobileOpen(false);
+              setResidenceMenuOpen((prev) => !prev);
+            }}
+            aria-expanded={residenceMenuOpen}
+            aria-haspopup="menu"
+            aria-label={`${t.nav.residenceMenuLabel}: ${activeResidenceName}`}
+            className={`lg:hidden inline-flex items-center gap-1.5 py-1 font-display text-lg sm:text-[21px] font-medium tracking-tight max-w-[215px] sm:max-w-[275px] transition-colors cursor-pointer ${
+              overHero
+                ? 'text-[#F7F6F2] hover:text-[#EAE5DC]'
+                : 'text-[#142536] dark:text-[#F2EFE9] hover:text-[#54664E] dark:hover:text-[#C8B79A]'
+            }`}
+          >
+            <span className="truncate">{activeResidenceName}</span>
+            <ChevronDown
+              className={`w-4 h-4 shrink-0 opacity-75 transition-transform duration-200 ${
+                residenceMenuOpen ? 'rotate-180' : ''
+              }`}
+              strokeWidth={1.85}
+              aria-hidden="true"
+            />
+          </button>
+
+          <div
+            role="menu"
+            aria-label={t.nav.residenceMenuLabel}
+            aria-hidden={!residenceMenuOpen}
+            className={`lg:hidden absolute left-0 top-full mt-2 min-w-[225px] sm:min-w-[250px] z-50 rounded-xl bg-[#F7F6F2]/94 dark:bg-[#0C1722]/94 backdrop-blur-xl backdrop-saturate-150 border border-[#DDD7CB]/80 dark:border-[#243647]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_16px_36px_rgba(20,37,54,0.16)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_40px_rgba(0,0,0,0.48)] py-1.5 origin-top-left transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              residenceMenuOpen
+                ? 'opacity-100 translate-y-0 scale-100'
+                : 'opacity-0 -translate-y-1.5 scale-[0.97] pointer-events-none'
+            }`}
+          >
+            {PROPERTIES.map((prop) => {
+              const active = prop.id === activePropertyId;
+              return (
+                <button
+                  key={prop.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={active}
+                  tabIndex={residenceMenuOpen ? undefined : -1}
+                  onClick={() => handleResidenceClick(prop.id)}
+                  className={`w-full px-4 py-2.5 text-left text-sm flex items-center justify-between gap-3 transition-colors touch-manipulation active:scale-[0.99] cursor-pointer ${
+                    active
+                      ? 'font-semibold text-[#142536] dark:text-[#C8B79A] bg-[#EAE5DC]/55 dark:bg-[#182B3D]/70'
+                      : 'text-[#4A5866] dark:text-[#B6C0CA] hover:bg-[#EAE5DC]/35 dark:hover:bg-[#182B3D]/45 hover:text-[#142536] dark:hover:text-[#F2EFE9]'
+                  }`}
+                >
+                  <span className="truncate">{prop.navLabel[language]}</span>
+                  {active && (
+                    <Check
+                      className="w-3.5 h-3.5 shrink-0 text-[#54664E] dark:text-[#C8B79A]"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Zone 2: Residence switcher — smoothly relocates dynamically with scroll */}
         <nav
@@ -262,7 +373,10 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
 
           <button
             type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
+            onClick={() => {
+              setResidenceMenuOpen(false);
+              setMobileOpen((prev) => !prev);
+            }}
             aria-label={mobileOpen ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={mobileOpen}
             className={`lg:hidden p-2 rounded-full transition-colors cursor-pointer shrink-0 ${
@@ -276,62 +390,71 @@ export function Header({ activePropertyId, onSelectResidence }: HeaderProps) {
         </div>
       </div>
 
-      {/* Tablet & Phone minimalist frosted drawer */}
-      {mobileOpen && (
-        <div className="lg:hidden bg-[#F7F6F2]/88 dark:bg-[#0C1722]/88 backdrop-blur-xl backdrop-saturate-150 px-4 sm:px-5 py-3.5 sm:py-5 space-y-3 sm:space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_18px_36px_rgba(20,37,54,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_rgba(0,0,0,0.45)]">
-          <nav className="flex flex-col space-y-0.5 sm:space-y-1" aria-label={t.nav.residenceMenuLabel}>
-            {PROPERTIES.map((prop) => {
-              const active = prop.id === activePropertyId;
-              return (
-                <button
-                  key={prop.id}
-                  type="button"
-                  onClick={() => handleResidenceClick(prop.id)}
-                  className={`py-2 sm:py-2.5 text-left text-sm sm:text-base flex items-center justify-between transition-colors cursor-pointer ${
-                    active
-                      ? 'font-semibold text-[#142536] dark:text-[#C8B79A]'
-                      : 'text-[#4A5866] dark:text-[#B6C0CA]'
-                  }`}
-                >
-                  <span>{prop.navLabel[language]}</span>
-                  {active && (
-                    <span className="text-[10px] sm:text-[11px] uppercase tracking-widest text-[#54664E] dark:text-[#C8B79A]">
-                      {t.property.switchLabel}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Flag selector on mobile */}
-          <div className="md:hidden pt-3">
-            <div className="flex flex-wrap items-center gap-3">
-              {LANGUAGES.map((lang) => {
-                const active = language === lang;
-                const meta = LANGUAGE_META[lang];
+      {/* Tablet & Phone minimalist frosted drawer with smooth open/close grid transition */}
+      <div
+        aria-hidden={!mobileOpen}
+        className={`lg:hidden grid transition-[grid-template-rows,opacity] duration-260 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          mobileOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="bg-[#F7F6F2]/88 dark:bg-[#0C1722]/88 backdrop-blur-xl backdrop-saturate-150 px-4 sm:px-5 py-3.5 sm:py-5 space-y-3 sm:space-y-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_18px_36px_rgba(20,37,54,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_18px_36px_rgba(0,0,0,0.45)]">
+            <nav className="flex flex-col space-y-0.5 sm:space-y-1" aria-label={t.nav.residenceMenuLabel}>
+              {PROPERTIES.map((prop) => {
+                const active = prop.id === activePropertyId;
                 return (
                   <button
-                    key={lang}
+                    key={prop.id}
                     type="button"
-                    onClick={() => setLanguage(lang)}
-                    aria-label={meta.nativeName}
-                    aria-pressed={active}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs border transition-colors cursor-pointer ${
+                    tabIndex={mobileOpen ? undefined : -1}
+                    onClick={() => handleResidenceClick(prop.id)}
+                    className={`py-2 sm:py-2.5 text-left text-sm sm:text-base flex items-center justify-between transition-colors touch-manipulation active:scale-[0.99] cursor-pointer ${
                       active
-                        ? 'border-[#142536] dark:border-[#C8B79A] text-[#142536] dark:text-[#F2EFE9] bg-[#EAE5DC]/60 dark:bg-[#182B3D]'
-                        : 'border-[#DDD7CB] dark:border-[#243647] text-[#6C7884] dark:text-[#B6C0CA]'
+                        ? 'font-semibold text-[#142536] dark:text-[#C8B79A]'
+                        : 'text-[#4A5866] dark:text-[#B6C0CA]'
                     }`}
                   >
-                    <FlagIcon lang={lang} className="w-[18px] h-[12px] block rounded-[1px] overflow-hidden" />
-                    <span>{meta.label}</span>
+                    <span>{prop.navLabel[language]}</span>
+                    {active && (
+                      <span className="text-[10px] sm:text-[11px] uppercase tracking-widest text-[#54664E] dark:text-[#C8B79A]">
+                        {t.property.switchLabel}
+                      </span>
+                    )}
                   </button>
                 );
               })}
+            </nav>
+
+            {/* Flag selector on mobile */}
+            <div className="md:hidden pt-3">
+              <div className="flex flex-wrap items-center gap-3">
+                {LANGUAGES.map((lang) => {
+                  const active = language === lang;
+                  const meta = LANGUAGE_META[lang];
+                  return (
+                    <button
+                      key={lang}
+                      type="button"
+                      tabIndex={mobileOpen ? undefined : -1}
+                      onClick={() => setLanguage(lang)}
+                      aria-label={meta.nativeName}
+                      aria-pressed={active}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs border transition-colors touch-manipulation active:scale-95 cursor-pointer ${
+                        active
+                          ? 'border-[#142536] dark:border-[#C8B79A] text-[#142536] dark:text-[#F2EFE9] bg-[#EAE5DC]/60 dark:bg-[#182B3D]'
+                          : 'border-[#DDD7CB] dark:border-[#243647] text-[#6C7884] dark:text-[#B6C0CA]'
+                      }`}
+                    >
+                      <FlagIcon lang={lang} className="w-[18px] h-[12px] block rounded-[1px] overflow-hidden" />
+                      <span>{meta.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
-      )}
+      </div>
     </header>
   );
 }
